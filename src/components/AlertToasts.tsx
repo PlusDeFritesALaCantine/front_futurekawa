@@ -1,4 +1,4 @@
-import { PAYS_NOM } from '../types'
+import { usePays } from '../hooks/usePays'
 import type { Pays } from '../types'
 import { useEffect } from 'react'
 import { useAlertWatcher, type AlertToast } from '../hooks/useAlertWatcher'
@@ -39,6 +39,7 @@ interface ToastItemProps {
 }
 
 function ToastItem({ id, kind, pays, title, message, onDismiss }: ToastItemProps) {
+  const { nom } = usePays()
   useEffect(() => {
     const timer = setTimeout(() => onDismiss(id), AUTO_DISMISS_MS[kind])
     return () => clearTimeout(timer)
@@ -50,7 +51,7 @@ function ToastItem({ id, kind, pays, title, message, onDismiss }: ToastItemProps
       <div className="toast-body">
         <div className="toast-title">{title}</div>
         <div className="toast-message">{message}</div>
-        <div className="toast-pays">{PAYS_NOM[pays]}</div>
+        <div className="toast-pays">{nom(pays)}</div>
       </div>
       <button className="toast-close" aria-label="Fermer" onClick={() => onDismiss(id)}>×</button>
     </div>

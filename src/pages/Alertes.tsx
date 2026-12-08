@@ -3,12 +3,13 @@ import api from '../api/client'
 import StatutBadge from '../components/StatutBadge'
 import JournalAlertes from '../components/JournalAlertes'
 import type { AlerteLot, AlerteMesure, AlertesResponse, Pays } from '../types'
-import { PAYS, PAYS_NOM } from '../types'
+import { usePays } from '../hooks/usePays'
 
 interface AlerteLotPays extends AlerteLot { pays: Pays }
 interface AlerteMesurePays extends AlerteMesure { pays: Pays }
 
 export default function Alertes() {
+  const { ids, nom } = usePays()
   const [filtrePays, setFiltrePays] = useState<string>('tous')
   const [lots, setLots] = useState<AlerteLotPays[]>([])
   const [mesures, setMesures] = useState<AlerteMesurePays[]>([])
@@ -16,10 +17,11 @@ export default function Alertes() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    if (ids.length === 0) return
     setLoading(true)
     setError(null)
     Promise.all(
-      PAYS.map(p =>
+      ids.map(p =>
         api.get<AlertesResponse>(`/countries/${p}/alerts`)
           .then(r => ({
             pays: p,
@@ -43,7 +45,7 @@ export default function Alertes() {
       })
       .catch(() => setError('Impossible de charger les alertes.'))
       .finally(() => setLoading(false))
-  }, [])
+  }, [ids.join()])
 
   const lotsFiltres = useMemo(() => {
     if (filtrePays === 'tous') return lots
@@ -77,7 +79,7 @@ export default function Alertes() {
           onChange={e => setFiltrePays(e.target.value)}
         >
           <option value="tous">Tous</option>
-          {PAYS.map(p => <option key={p} value={p}>{PAYS_NOM[p]}</option>)}
+          {ids.map(p => <option key={p} value={p}>{nom(p)}</option>)}
         </select>
         {!loading && (
           <span className="count-pill">{total} alerte{total > 1 ? 's' : ''}</span>
@@ -102,7 +104,7 @@ export default function Alertes() {
                 <div className="alert-left">
                   <span className="alert-entrepot">Lot #{lot.id}</span>
                   <span className="alert-meta">
-                    {lot.farm?.name ?? '—'} — {PAYS_NOM[p]} — stocké le {new Date(lot.storage_date).toLocaleDateString('fr-FR')}
+                    {lot.farm?.name ?? '—'} — {nom(p)} — stocké le {new Date(lot.storage_date).toLocaleDateString('fr-FR')}
                   </span>
                 </div>
                 <div className="alert-right">
@@ -128,7 +130,7 @@ export default function Alertes() {
                     <span className="alert-badge">{severity === 'critical' ? 'CRITIQUE' : 'ALERTE'}</span>
                   </div>
                   <div className="alert-time">
-                    {PAYS_NOM[p]} —{' '}
+                    {nom(p)} —{' '}
                     {new Date(mesure.timestamp).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}
                     — {mesure.temperature?.toFixed(1)}°C / {mesure.humidity?.toFixed(1)}%
                   </div>

@@ -3,12 +3,13 @@ import { useNavigate } from 'react-router-dom'
 import api from '../api/client'
 import StatutBadge from '../components/StatutBadge'
 import type { DashboardResponse } from '../types'
-import { PAYS_CODE, PAYS_NOM } from '../types'
+import { couleurPays, usePays } from '../hooks/usePays'
 import { getSeuil, useSeuils } from '../config/seuils'
 
 export default function Dashboard() {
   // Hydrate les seuils des trois pays depuis l'API (source de vérité unique).
   useSeuils()
+  const { liste } = usePays()
 
   const [data, setData] = useState<DashboardResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -68,7 +69,7 @@ export default function Dashboard() {
       <div className="country-grid">
         {pays.map(p => {
           const paysKey = p.id
-          const cls = PAYS_CODE[p.id] || 'br'
+          const cls = couleurPays(liste, p.id)
           const seuilTemp = getSeuil(paysKey, 'temperature')
           const seuilHum = getSeuil(paysKey, 'humidity')
           const temp = p.latest_measurement?.temperature
@@ -92,7 +93,7 @@ export default function Dashboard() {
               <div className={`ccard-bar ${cls}`} />
               <div className="ccard-body">
                 <div className="ccard-top">
-                  <div className="ccard-name">{p.name ?? PAYS_NOM[p.id]}</div>
+                  <div className="ccard-name">{p.name ?? `Pays #${p.id}`}</div>
                   <StatutBadge statut={p.status === 'ok' ? 'ok' : 'unavailable'} />
                 </div>
 

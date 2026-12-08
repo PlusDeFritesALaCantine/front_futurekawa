@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import api from '../api/client'
 import type { AlertesResponse, DashboardResponse, Pays } from '../types'
-import { PAYS, PAYS_NOM } from '../types'
+import { chargerPays, libellePays, type PaysInfo } from '../hooks/usePays'
 const POLL_INTERVAL_MS = 15000
 const STALE_THRESHOLD_MS = 5 * 60 * 1000
 
@@ -19,6 +19,7 @@ export function useAlertWatcher() {
   const [toasts, setToasts] = useState<AlertToast[]>([])
   const knownKeys = useRef<Set<string> | null>(null)
   const paysHealth = useRef<Map<Pays, PaysHealth>>(new Map())
+  const paysConnus = useRef<PaysInfo[]>([])
 
   useEffect(() => {
     let cancelled = false
@@ -28,8 +29,11 @@ export function useAlertWatcher() {
       const seen = knownKeys.current ?? new Set<string>()
       const fresh: AlertToast[] = []
 
+      let liste: PaysInfo[]
+      try { liste = await chargerPays() } catch { return }
+      paysConnus.current = liste
       await Promise.allSettled(
-        PAYS.map(async pays => {
+        liste.map(async ({ id: pays }) => {
           const { data } = await api.get<AlertesResponse>(`/countries/${pays}/alerts`)
 
           for (const { batch: lot, reason } of data.problematic_batches ?? []) {
@@ -86,7 +90,7 @@ export function useAlertWatcher() {
       const fresh: AlertToast[] = []
 
       for (const p of dashboard.countries ?? []) {
-        const pays = p.id as Pays
+        const pays = p.id
         const previous = paysHealth.current.get(pays)
 
         let health: PaysHealth
@@ -108,7 +112,7 @@ export function useAlertWatcher() {
               id: `health-${pays}-${Date.now()}`,
               kind: 'indisponible',
               pays,
-              title: `API ${PAYS_NOM[pays]} indisponible`,
+              title: `API ${libellePays(paysConnus.current, pays)} indisponible`,
               message: 'Impossible de joindre le backend pays — données non remontées au siège.',
             })
           } else if (health === 'stale') {
@@ -116,7 +120,7 @@ export function useAlertWatcher() {
               id: `health-${pays}-${Date.now()}`,
               kind: 'stale',
               pays,
-              title: `Aucune donnée récente — ${PAYS_NOM[pays]}`,
+              title: `Aucune donnée récente — ${libellePays(paysConnus.current, pays)}`,
               message: p.latest_measurement
                 ? 'Le capteur ne remonte plus de mesure depuis plus de 5 minutes.'
                 : 'Aucune mesure n\'a encore été reçue pour ce pays.',
