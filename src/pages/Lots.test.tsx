@@ -3,7 +3,7 @@ import type { Lot, Mesure } from '../types'
 
 function lot(id: number, country: number, farm: string, storage_date: string, status: Lot['status']): Lot {
   return {
-    id, storage_date, status, warehouse_id: country, farm_id: id,
+    id, code: `LOT-${id}`, storage_date, status, warehouse_id: country, farm_id: id,
     warehouse: { id: country, address: null, country_id: country },
     farm: { id, name: farm, location: '', country_id: country },
   }

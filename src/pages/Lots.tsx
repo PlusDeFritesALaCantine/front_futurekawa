@@ -201,7 +201,7 @@ export default function Lots() {
                       className={`row-${lot.status} clickable`}
                       onClick={() => navigate(`/lots/${lot.warehouse?.country_id ?? 1}/${lot.id}`)}
                     >
-                      <td className="lot-id">#{lot.id}</td>
+                      <td className="lot-id">{lot.code}</td>
                       <td>{lot.farm?.name ?? '—'}</td>
                       <td className="cell-muted">{lot.warehouse?.address ?? (lot.warehouse_id != null ? `#${lot.warehouse_id}` : '—')}</td>
                       <td className="mono">{new Date(lot.storage_date).toLocaleDateString('fr-FR')}</td>

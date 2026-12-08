@@ -28,6 +28,7 @@ export interface Sensor {
 
 export interface Lot {
   id: number
+  code: string
   storage_date: string
   status: 'ok' | 'expired'
   warehouse_id: number | null

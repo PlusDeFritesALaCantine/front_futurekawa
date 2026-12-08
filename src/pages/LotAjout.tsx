@@ -5,6 +5,7 @@ import type { Farm, Warehouse } from '../types'
 import { usePays } from '../hooks/usePays'
 
 interface FormData {
+  code: string
   country: string
   farm_id: string
   warehouse_id: string
@@ -12,6 +13,7 @@ interface FormData {
 }
 
 const initial: FormData = {
+  code: '',
   country: '',
   farm_id: '',
   warehouse_id: '',
@@ -31,7 +33,7 @@ export default function LotAjout() {
     setForm(f => ({ ...f, [key]: value }))
   }
 
-  // L'id du lot est attribué par la base ; exploitation et entrepôt sont choisis parmi ceux du pays.
+  // L'id technique est attribué par la base, le code (LOT-BR-001…) est saisi ; exploitation et entrepôt sont choisis parmi ceux du pays.
   useEffect(() => {
     setFarms([])
     setWarehouses([])
@@ -51,12 +53,15 @@ export default function LotAjout() {
     setError(null)
 
     api.post(`/countries/${form.country}/batches`, {
+      code: form.code.trim(),
       storage_date: new Date(form.storage_date).toISOString(),
       farm_id: Number(form.farm_id),
       warehouse_id: Number(form.warehouse_id),
     })
       .then(() => navigate(`/lots?pays=${form.country}`))
-      .catch(() => setError("Échec de la création du lot. Vérifiez les champs et réessayez."))
+      .catch(err => setError(err?.response?.status === 409
+        ? `Le lot ${form.code.trim()} existe déjà.`
+        : "Échec de la création du lot. Vérifiez les champs et réessayez."))
       .finally(() => setSubmitting(false))
   }
 
@@ -73,6 +78,18 @@ export default function LotAjout() {
 
       <form className="lot-form" onSubmit={handleSubmit}>
         <div className="form-grid">
+          <label>
+            Code du lot
+            <input
+              type="text"
+              required
+              maxLength={20}
+              placeholder="LOT-BR-002"
+              value={form.code}
+              onChange={e => set('code', e.target.value)}
+            />
+          </label>
+
           <label>
             Pays
             <select required value={form.country} onChange={e => set('country', e.target.value)}>
