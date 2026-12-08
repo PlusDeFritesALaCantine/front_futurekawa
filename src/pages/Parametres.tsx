@@ -3,19 +3,19 @@ import api from '../api/client'
 import type { Pays, ParametresPays } from '../types'
 import { appliquerParametres } from '../config/seuils'
 
-const PAYS: Pays[] = ['bresil', 'equateur', 'colombie']
+const PAYS: Pays[] = ['brazil', 'ecuador', 'colombia']
 
 /** Champs numériques éditables, avec leur libellé et leur unité. */
 const CHAMPS_NUM: { cle: keyof ParametresPays; label: string; unite: string; pas: number }[] = [
-  { cle: 'temperature_ideale', label: 'Température idéale', unite: '°C', pas: 0.5 },
+  { cle: 'ideal_temperature', label: 'Température idéale', unite: '°C', pas: 0.5 },
   { cle: 'temperature_tolerance', label: 'Tolérance température', unite: '± °C', pas: 0.5 },
-  { cle: 'humidite_ideale', label: 'Humidité idéale', unite: '%', pas: 0.5 },
-  { cle: 'humidite_tolerance', label: 'Tolérance humidité', unite: '± %', pas: 0.5 },
-  { cle: 'peremption_jours', label: 'Péremption', unite: 'jours', pas: 1 },
+  { cle: 'ideal_humidity', label: 'Humidité idéale', unite: '%', pas: 0.5 },
+  { cle: 'humidity_tolerance', label: 'Tolérance humidité', unite: '± %', pas: 0.5 },
+  { cle: 'shelf_life_days', label: 'Péremption', unite: 'jours', pas: 1 },
 ]
 
 export default function Parametres() {
-  const [pays, setPays] = useState<Pays>('bresil')
+  const [pays, setPays] = useState<Pays>('brazil')
   const [valeurs, setValeurs] = useState<ParametresPays | null>(null)
   const [brouillon, setBrouillon] = useState<Partial<ParametresPays>>({})
   const [loading, setLoading] = useState(true)
@@ -29,7 +29,7 @@ export default function Parametres() {
     setError(null)
     setSucces(null)
     setBrouillon({})
-    api.get<ParametresPays>(`/pays/${pays}/parametres`)
+    api.get<ParametresPays>(`/countries/${pays}/parameters`)
       .then(r => {
         if (!vivant) return
         setValeurs(r.data)
@@ -53,7 +53,7 @@ export default function Parametres() {
     if (!modifie) return
     setSaving(true)
     setError(null)
-    api.patch<ParametresPays>(`/pays/${pays}/parametres`, brouillon)
+    api.patch<ParametresPays>(`/countries/${pays}/parameters`, brouillon)
       .then(r => {
         setValeurs(r.data)
         appliquerParametres(r.data)
@@ -71,10 +71,10 @@ export default function Parametres() {
     return (brouillon[cle] ?? valeurs?.[cle]) as ParametresPays[K] | undefined
   }
 
-  const tempIdeale = Number(valeurCourante('temperature_ideale') ?? 0)
+  const tempIdeale = Number(valeurCourante('ideal_temperature') ?? 0)
   const tempTol = Number(valeurCourante('temperature_tolerance') ?? 0)
-  const humIdeale = Number(valeurCourante('humidite_ideale') ?? 0)
-  const humTol = Number(valeurCourante('humidite_tolerance') ?? 0)
+  const humIdeale = Number(valeurCourante('ideal_humidity') ?? 0)
+  const humTol = Number(valeurCourante('humidity_tolerance') ?? 0)
 
   return (
     <div>
@@ -134,8 +134,8 @@ export default function Parametres() {
                     <input
                       type="email"
                       aria-label="Destinataire des alertes"
-                      value={String(valeurCourante('email_responsable') ?? '')}
-                      onChange={e => modifier('email_responsable', e.target.value)}
+                      value={String(valeurCourante('manager_email') ?? '')}
+                      onChange={e => modifier('manager_email', e.target.value)}
                       style={{ width: 280 }}
                     />
                   </td>
@@ -147,12 +147,12 @@ export default function Parametres() {
                     <input
                       type="checkbox"
                       aria-label="Envoi des e-mails d’alerte"
-                      checked={Boolean(valeurCourante('alertes_actives'))}
-                      onChange={e => modifier('alertes_actives', e.target.checked)}
+                      checked={Boolean(valeurCourante('alerts_enabled'))}
+                      onChange={e => modifier('alerts_enabled', e.target.checked)}
                     />
                   </td>
                   <td className="cell-muted">
-                    {valeurCourante('alertes_actives') ? 'actif' : 'suspendu'}
+                    {valeurCourante('alerts_enabled') ? 'actif' : 'suspendu'}
                   </td>
                 </tr>
               </tbody>

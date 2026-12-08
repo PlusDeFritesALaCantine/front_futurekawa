@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import api from '../api/client'
 import type { AlertesResponse, DashboardResponse, Pays } from '../types'
 
-const PAYS: Pays[] = ['bresil', 'equateur', 'colombie']
+const PAYS: Pays[] = ['brazil', 'ecuador', 'colombia']
 const POLL_INTERVAL_MS = 15000
 const STALE_THRESHOLD_MS = 5 * 60 * 1000
 
@@ -31,9 +31,9 @@ export function useAlertWatcher() {
 
       await Promise.allSettled(
         PAYS.map(async pays => {
-          const { data } = await api.get<AlertesResponse>(`/pays/${pays}/alertes`)
+          const { data } = await api.get<AlertesResponse>(`/countries/${pays}/alerts`)
 
-          for (const { lot, raison } of data.lots_problematiques ?? []) {
+          for (const { batch: lot, reason } of data.problematic_batches ?? []) {
             const key = `lot-${pays}-${lot.id}`
             if (!seen.has(key)) {
               seen.add(key)
@@ -43,13 +43,13 @@ export function useAlertWatcher() {
                   kind: 'lot',
                   pays,
                   title: `Lot ${lot.id} en alerte`,
-                  message: raison,
+                  message: reason,
                 })
               }
             }
           }
 
-          for (const { mesure, raison } of data.mesures_hors_seuil ?? []) {
+          for (const { measure: mesure, reason } of data.out_of_range_measures ?? []) {
             const key = `mesure-${pays}-${mesure.id}`
             if (!seen.has(key)) {
               seen.add(key)
@@ -58,8 +58,8 @@ export function useAlertWatcher() {
                   id: key,
                   kind: 'mesure',
                   pays,
-                  title: `Mesure hors seuil — ${mesure.entrepot_id}`,
-                  message: raison,
+                  title: `Mesure hors seuil — ${mesure.warehouse_id}`,
+                  message: reason,
                 })
               }
             }
@@ -86,16 +86,16 @@ export function useAlertWatcher() {
 
       const fresh: AlertToast[] = []
 
-      for (const p of dashboard.pays ?? []) {
-        const pays = p.nom as Pays
+      for (const p of dashboard.countries ?? []) {
+        const pays = p.name as Pays
         const previous = paysHealth.current.get(pays)
 
         let health: PaysHealth
-        if (p.status === 'indisponible') {
+        if (p.status === 'unavailable') {
           health = 'indisponible'
         } else if (
-          !p.derniere_mesure ||
-          Date.now() - new Date(p.derniere_mesure.timestamp).getTime() > STALE_THRESHOLD_MS
+          !p.latest_measure ||
+          Date.now() - new Date(p.latest_measure.timestamp).getTime() > STALE_THRESHOLD_MS
         ) {
           health = 'stale'
         } else {
@@ -118,7 +118,7 @@ export function useAlertWatcher() {
               kind: 'stale',
               pays,
               title: `Aucune donnée récente — ${pays}`,
-              message: p.derniere_mesure
+              message: p.latest_measure
                 ? 'Le capteur ne remonte plus de mesure depuis plus de 5 minutes.'
                 : 'Aucune mesure n\'a encore été reçue pour ce pays.',
             })

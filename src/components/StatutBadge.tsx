@@ -1,9 +1,9 @@
 import type { Statut } from '../types'
 
 const LABELS: Record<Statut, string> = {
-  conforme: 'Conforme',
-  en_alerte: 'Alerte',
-  perime: 'Périmé',
+  compliant: 'Conforme',
+  in_alert: 'Alerte',
+  expired: 'Périmé',
   indisponible: 'Indisponible',
   ok: 'OK',
 }

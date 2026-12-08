@@ -3,13 +3,13 @@ import api from '../api/client'
 import type { AlerteJournal, AlerteStatut, Page, Pays } from '../types'
 import { statutAlerte } from '../types'
 
-const PAYS: Pays[] = ['bresil', 'equateur', 'colombie']
+const PAYS: Pays[] = ['brazil', 'ecuador', 'colombia']
 const PAGE_SIZE = 20
 
 const LIBELLE_STATUT: Record<AlerteStatut, string> = {
-  ouverte: 'Ouverte',
-  acquittee: 'Prise en charge',
-  resolue: 'Résolue',
+  open: 'Ouverte',
+  acknowledged: 'Prise en charge',
+  resolved: 'Résolue',
 }
 
 function dateCourte(iso: string | null): string {
@@ -25,7 +25,7 @@ function dateCourte(iso: string | null): string {
  * charge, quand, et si un e-mail est parti.
  */
 export default function JournalAlertes({ paysFiltre }: { paysFiltre: string }) {
-  const [statut, setStatut] = useState<AlerteStatut | 'tous'>('ouverte')
+  const [statut, setStatut] = useState<AlerteStatut | 'tous'>('open')
   const [page, setPage] = useState(0)
   const [donnees, setDonnees] = useState<AlerteJournal[]>([])
   const [total, setTotal] = useState(0)
@@ -40,17 +40,17 @@ export default function JournalAlertes({ paysFiltre }: { paysFiltre: string }) {
     setError(null)
     try {
       const params: Record<string, string | number> = { limit: PAGE_SIZE, offset: page * PAGE_SIZE }
-      if (statut !== 'tous') params.statut = statut
+      if (statut !== 'tous') params.status = statut
 
       const reponses = await Promise.all(
         cibles.map(p =>
-          api.get<Page<AlerteJournal>>(`/pays/${p}/alertes/journal`, { params })
+          api.get<Page<AlerteJournal>>(`/countries/${p}/alerts/journal`, { params })
             .then(r => r.data)
             .catch(() => ({ items: [], total: 0, limit: PAGE_SIZE, offset: 0 }))
         )
       )
       const items = reponses.flatMap(r => r.items)
-      items.sort((a, b) => (b.declenchee_le ?? '').localeCompare(a.declenchee_le ?? ''))
+      items.sort((a, b) => (b.triggered_at ?? '').localeCompare(a.triggered_at ?? ''))
       setDonnees(items)
       setTotal(reponses.reduce((s, r) => s + r.total, 0))
     } catch {
@@ -63,12 +63,12 @@ export default function JournalAlertes({ paysFiltre }: { paysFiltre: string }) {
   useEffect(() => { charger() }, [charger])
   useEffect(() => { setPage(0) }, [paysFiltre, statut])
 
-  async function agir(alerte: AlerteJournal, action: 'acquitter' | 'resoudre') {
+  async function agir(alerte: AlerteJournal, action: 'acknowledge' | 'resolve') {
     setEnCours(alerte.id)
     setError(null)
     try {
-      const corps = action === 'acquitter' ? { par: 'Interface siège' } : undefined
-      await api.patch(`/pays/${alerte.pays}/alertes/${alerte.id}/${action}`, corps)
+      const corps = action === 'acknowledge' ? { by: 'Interface siège' } : undefined
+      await api.patch(`/countries/${alerte.country}/alerts/${alerte.id}/${action}`, corps)
       await charger()
     } catch {
       setError(`Action « ${action} » impossible sur l’alerte ${alerte.id.slice(0, 8)}.`)
@@ -90,9 +90,9 @@ export default function JournalAlertes({ paysFiltre }: { paysFiltre: string }) {
           value={statut}
           onChange={e => setStatut(e.target.value as AlerteStatut | 'tous')}
         >
-          <option value="ouverte">Ouvertes</option>
-          <option value="acquittee">Prises en charge</option>
-          <option value="resolue">Résolues</option>
+          <option value='open'>Ouvertes</option>
+          <option value='acknowledged'>Prises en charge</option>
+          <option value='resolved'>Résolues</option>
           <option value="tous">Toutes</option>
         </select>
       </div>
@@ -124,26 +124,26 @@ export default function JournalAlertes({ paysFiltre }: { paysFiltre: string }) {
                   const s = statutAlerte(a)
                   return (
                     <tr key={a.id}>
-                      <td className="cell-mono">{dateCourte(a.declenchee_le)}</td>
-                      <td className="cell-muted">{a.pays}</td>
+                      <td className="cell-mono">{dateCourte(a.triggered_at)}</td>
+                      <td className="cell-muted">{a.country}</td>
                       <td>{a.type}</td>
-                      <td className={a.severite === 'critique' ? 'cell-alert' : ''}>
-                        {a.severite}
+                      <td className={a.severity === 'critical' ? 'cell-alert' : ''}>
+                        {a.severity}
                       </td>
                       <td>{a.message}</td>
                       <td>
                         {LIBELLE_STATUT[s]}
-                        {a.acquittee_par && <span className="cell-muted"> — {a.acquittee_par}</span>}
+                        {a.acknowledged_by && <span className="cell-muted"> — {a.acknowledged_by}</span>}
                       </td>
-                      <td className="cell-muted">{a.email_envoye_le ? 'envoyé' : '—'}</td>
+                      <td className="cell-muted">{a.emailed_at ? 'envoyé' : '—'}</td>
                       <td>
-                        {s !== 'resolue' && (
+                        {s !== 'resolved' && (
                           <>
-                            {s === 'ouverte' && (
+                            {s === 'open' && (
                               <button
                                 className="btn-ghost"
                                 disabled={enCours === a.id}
-                                onClick={() => agir(a, 'acquitter')}
+                                onClick={() => agir(a, 'acknowledge')}
                               >
                                 Prendre en charge
                               </button>
@@ -151,7 +151,7 @@ export default function JournalAlertes({ paysFiltre }: { paysFiltre: string }) {
                             <button
                               className="btn-ghost"
                               disabled={enCours === a.id}
-                              onClick={() => agir(a, 'resoudre')}
+                              onClick={() => agir(a, 'resolve')}
                             >
                               Clôturer
                             </button>

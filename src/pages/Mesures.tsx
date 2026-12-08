@@ -10,7 +10,7 @@ import MesureChart from '../components/MesureChart'
 import type { Lot, Mesure, Page, Pays } from '../types'
 import { getSeuil, useSeuils } from '../config/seuils'
 
-const PAYS: Pays[] = ['bresil', 'equateur', 'colombie']
+const PAYS: Pays[] = ['brazil', 'ecuador', 'colombia']
 const PAGE_SIZE = 30
 
 // Fenêtre maximale tracée sur les courbes. L'API plafonne de toute façon à 1000 ;
@@ -20,7 +20,7 @@ const POINTS_COURBE_MAX = 500
 
 export default function Mesures() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const pays = (searchParams.get('pays') || 'bresil') as Pays
+  const pays = (searchParams.get('pays') || 'brazil') as Pays
   const lotFilter = searchParams.get('lot') || ''
   const page = parseInt(searchParams.get('page') || '1', 10)
 
@@ -43,7 +43,7 @@ export default function Mesures() {
 
   useEffect(() => {
     let vivant = true
-    api.get<Lot[]>(`/pays/${pays}/lots`)
+    api.get<Lot[]>(`/countries/${pays}/batches`)
       .then(r => { if (vivant) setLots(r.data) })
       .catch(() => { /* l'erreur est déjà signalée par le chargement des mesures */ })
     return () => { vivant = false }
@@ -57,16 +57,16 @@ export default function Mesures() {
 
     if (lot) {
       // Un lot n'a de sens que dans son entrepôt et après sa mise en stock ;
-      // les relevés MQTT ne portent pas de lot_id, filtrer dessus ne montrerait rien.
-      params.entrepot_id = lot.entrepot_id
-      const debutLot = dayjs(lot.date_stockage)
+      // les relevés MQTT ne portent pas de batch_id, filtrer dessus ne montrerait rien.
+      params.warehouse_id = lot.warehouse_id
+      const debutLot = dayjs(lot.storage_date)
       const debut = dateDebut && dateDebut.isAfter(debutLot) ? dateDebut : debutLot
-      params.debut = debut.startOf('day').toISOString()
+      params.start = debut.startOf('day').toISOString()
     } else if (dateDebut) {
-      params.debut = dateDebut.startOf('day').toISOString()
+      params.start = dateDebut.startOf('day').toISOString()
     }
 
-    if (dateFin) params.fin = dateFin.endOf('day').toISOString()
+    if (dateFin) params.end = dateFin.endOf('day').toISOString()
     return params
   }, [lots, lotFilter, dateDebut, dateFin])
 
@@ -76,10 +76,10 @@ export default function Mesures() {
     let vivant = true
 
     Promise.all([
-      api.get<Page<Mesure>>(`/pays/${pays}/mesures`, {
+      api.get<Page<Mesure>>(`/countries/${pays}/measures`, {
         params: { ...filtres, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE },
       }),
-      api.get<Page<Mesure>>(`/pays/${pays}/mesures`, {
+      api.get<Page<Mesure>>(`/countries/${pays}/measures`, {
         params: { ...filtres, limit: POINTS_COURBE_MAX, offset: 0 },
       }),
     ])
@@ -141,7 +141,7 @@ export default function Mesures() {
           <select value={lotFilter} onChange={e => updateParam('lot', e.target.value)}>
             <option value="">Tous les lots</option>
             {lots.map(l => (
-              <option key={l.id} value={l.id}>{l.id} — {l.exploitation}</option>
+              <option key={l.id} value={l.id}>{l.id} — {l.farm}</option>
             ))}
           </select>
 
@@ -261,8 +261,8 @@ export default function Mesures() {
                         <td className={horsSeuilH ? 'cell-alert' : ''}>
                           {m.humidity.toFixed(1)}%
                         </td>
-                        <td className="cell-mono">{m.lot_id || '—'}</td>
-                        <td className="cell-muted">{m.entrepot_id}</td>
+                        <td className="cell-mono">{m.batch_id || '—'}</td>
+                        <td className="cell-muted">{m.warehouse_id}</td>
                       </tr>
                     )
                   })}

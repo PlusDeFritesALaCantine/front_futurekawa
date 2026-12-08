@@ -3,22 +3,22 @@ import { useNavigate } from 'react-router-dom'
 import api from '../api/client'
 import type { Pays } from '../types'
 
-const PAYS_LIST: Pays[] = ['bresil', 'equateur', 'colombie']
+const PAYS_LIST: Pays[] = ['brazil', 'ecuador', 'colombia']
 
 interface FormData {
   id: string
-  pays: string
-  exploitation: string
-  entrepot_id: string
-  date_stockage: string
+  country: string
+  farm: string
+  warehouse_id: string
+  storage_date: string
 }
 
 const initial: FormData = {
   id: '',
-  pays: '',
-  exploitation: '',
-  entrepot_id: '',
-  date_stockage: new Date().toISOString().slice(0, 10),
+  country: '',
+  farm: '',
+  warehouse_id: '',
+  storage_date: new Date().toISOString().slice(0, 10),
 }
 
 export default function LotAjout() {
@@ -36,8 +36,8 @@ export default function LotAjout() {
     setSubmitting(true)
     setError(null)
 
-    api.post(`/pays/${form.pays}/lots`, form)
-      .then(() => navigate(`/lots?pays=${form.pays}`))
+    api.post(`/countries/${form.country}/batches`, form)
+      .then(() => navigate(`/lots?pays=${form.country}`))
       .catch(() => setError("Échec de la création du lot. Vérifiez les champs et réessayez."))
       .finally(() => setSubmitting(false))
   }
@@ -69,8 +69,8 @@ export default function LotAjout() {
             Pays
             <select
               required
-              value={form.pays}
-              onChange={e => set('pays', e.target.value)}
+              value={form.country}
+              onChange={e => set('country', e.target.value)}
             >
               <option value="">-- Sélectionner --</option>
               {PAYS_LIST.map(p => (
@@ -84,8 +84,8 @@ export default function LotAjout() {
             <input
               type="text"
               required
-              value={form.exploitation}
-              onChange={e => set('exploitation', e.target.value)}
+              value={form.farm}
+              onChange={e => set('farm', e.target.value)}
             />
           </label>
 
@@ -94,8 +94,8 @@ export default function LotAjout() {
             <input
               type="text"
               required
-              value={form.entrepot_id}
-              onChange={e => set('entrepot_id', e.target.value)}
+              value={form.warehouse_id}
+              onChange={e => set('warehouse_id', e.target.value)}
             />
           </label>
 
@@ -104,8 +104,8 @@ export default function LotAjout() {
             <input
               type="date"
               required
-              value={form.date_stockage}
-              onChange={e => set('date_stockage', e.target.value)}
+              value={form.storage_date}
+              onChange={e => set('storage_date', e.target.value)}
             />
           </label>
         </div>

@@ -12,14 +12,14 @@ test('dashboard affiche la vue consolidée des 3 pays', async ({ page }) => {
   await page.goto('/')
 
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
-  await expect(page.locator('.ccard .ccard-name')).toHaveText(['bresil', 'equateur', 'colombie'])
+  await expect(page.locator('.ccard .ccard-name')).toHaveText(['brazil', 'ecuador', 'colombia'])
 })
 
 test('sélection d\'un pays depuis le dashboard mène à ses lots triés FIFO', async ({ page }) => {
   await page.goto('/')
 
-  await page.locator('.ccard', { hasText: 'bresil' }).click()
-  await expect(page).toHaveURL(/\/lots\?pays=bresil/)
+  await page.locator('.ccard', { hasText: 'brazil' }).click()
+  await expect(page).toHaveURL(/\/lots\?pays=brazil/)
 
   const rows = page.locator('table tbody tr')
   await expect(rows).toHaveCount(2)
@@ -32,18 +32,18 @@ test('sélection d\'un pays depuis le dashboard mène à ses lots triés FIFO', 
 test('changer de pays sur la page Lots recharge la liste filtrée', async ({ page }) => {
   await page.goto('/lots')
 
-  await page.getByRole('combobox').selectOption('equateur')
+  await page.getByRole('combobox').selectOption('ecuador')
   await expect(page.getByText('Aucun lot disponible.')).toBeVisible()
 
-  await page.getByRole('combobox').selectOption('bresil')
+  await page.getByRole('combobox').selectOption('brazil')
   await expect(page.locator('table tbody tr')).toHaveCount(2)
 })
 
 test('consultation d\'un lot affiche ses courbes température/humidité', async ({ page }) => {
-  await page.goto('/lots?pays=bresil')
+  await page.goto('/lots?pays=brazil')
 
   await page.locator('table tbody tr', { hasText: 'LOT-BR-001' }).click()
-  await expect(page).toHaveURL(/\/lots\/bresil\/LOT-BR-001/)
+  await expect(page).toHaveURL(/\/lots\/brazil\/LOT-BR-001/)
 
   await expect(page.getByRole('heading', { name: 'LOT-BR-001' })).toBeVisible()
   await expect(page.getByText(/Température.*seuils/)).toBeVisible()
@@ -52,7 +52,7 @@ test('consultation d\'un lot affiche ses courbes température/humidité', async 
   await expect(page.locator('.chart-card canvas')).toHaveCount(2)
 
   await page.getByText('← Retour aux lots').click()
-  await expect(page).toHaveURL(/\/lots\?pays=bresil/)
+  await expect(page).toHaveURL(/\/lots\?pays=brazil/)
 })
 
 test('page Alertes affiche les lots périmés et mesures hors seuil', async ({ page }) => {
@@ -65,7 +65,7 @@ test('page Alertes affiche les lots périmés et mesures hors seuil', async ({ p
 
   // La page porte deux listes déroulantes depuis l'ajout du journal des alertes :
   // on vise explicitement le filtre pays.
-  await page.getByRole('combobox', { name: 'Filtrer par pays' }).selectOption('colombie')
+  await page.getByRole('combobox', { name: 'Filtrer par pays' }).selectOption('colombia')
   await expect(page.getByText('Aucun lot périmé.')).toBeVisible()
   await expect(page.getByText('Aucune mesure hors seuil.')).toBeVisible()
 })

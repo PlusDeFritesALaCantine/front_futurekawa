@@ -9,7 +9,7 @@ import api from '../api/client'
 import StatutBadge from '../components/StatutBadge'
 import type { Lot, Mesure, Pays } from '../types'
 
-const PAYS: Pays[] = ['bresil', 'equateur', 'colombie']
+const PAYS: Pays[] = ['brazil', 'ecuador', 'colombia']
 const PAGE_SIZE = 20
 
 export default function Lots() {
@@ -32,10 +32,10 @@ export default function Lots() {
     const paysList = pays ? [pays] : PAYS
     Promise.all(
       paysList.map(p => Promise.all([
-        api.get<Lot[]>(`/pays/${p}/lots`),
+        api.get<Lot[]>(`/countries/${p}/batches`),
         // Un relevé par entrepôt suffit ici : la colonne « dernière mesure »
         // n'a pas besoin de l'historique complet du pays.
-        api.get<Mesure[]>(`/pays/${p}/mesures/latest`),
+        api.get<Mesure[]>(`/countries/${p}/measures/latest`),
       ]))
     )
       .then(results => {
@@ -44,14 +44,14 @@ export default function Lots() {
         for (const [lotsRes, mesuresRes] of results) {
           allLots.push(...lotsRes.data)
           for (const m of mesuresRes.data) {
-            const key = m.lot_id || m.entrepot_id
+            const key = m.batch_id || m.warehouse_id
             const cur = dernieres.get(key)
             if (!cur || new Date(m.timestamp) > new Date(cur.timestamp)) {
               dernieres.set(key, m)
             }
           }
         }
-        allLots.sort((a, b) => new Date(a.date_stockage).getTime() - new Date(b.date_stockage).getTime())
+        allLots.sort((a, b) => new Date(a.storage_date).getTime() - new Date(b.storage_date).getTime())
         setLots(allLots)
         setDernieresMesures(dernieres)
       })
@@ -63,11 +63,11 @@ export default function Lots() {
     let result = lots
     if (dateDebut) {
       const debut = dateDebut.startOf('day').toDate().getTime()
-      result = result.filter(l => new Date(l.date_stockage).getTime() >= debut)
+      result = result.filter(l => new Date(l.storage_date).getTime() >= debut)
     }
     if (dateFin) {
       const fin = dateFin.endOf('day').toDate().getTime()
-      result = result.filter(l => new Date(l.date_stockage).getTime() <= fin)
+      result = result.filter(l => new Date(l.storage_date).getTime() <= fin)
     }
     return result
   }, [lots, dateDebut, dateFin])
@@ -195,18 +195,18 @@ export default function Lots() {
                   {lotsPage.map(lot => (
                     <tr
                       key={lot.id}
-                      className={`row-${lot.statut} clickable`}
-                      onClick={() => navigate(`/lots/${lot.pays || 'bresil'}/${lot.id}`)}
+                      className={`row-${lot.status} clickable`}
+                      onClick={() => navigate(`/lots/${lot.country || 'brazil'}/${lot.id}`)}
                     >
                       <td className="lot-id">{lot.id}</td>
-                      <td>{lot.exploitation}</td>
-                      <td className="cell-muted">{lot.entrepot_id}</td>
-                      <td className="mono">{new Date(lot.date_stockage).toLocaleDateString('fr-FR')}</td>
-                      <td className="cell-muted">{anciennete(lot.date_stockage)}</td>
+                      <td>{lot.farm}</td>
+                      <td className="cell-muted">{lot.warehouse_id}</td>
+                      <td className="mono">{new Date(lot.storage_date).toLocaleDateString('fr-FR')}</td>
+                      <td className="cell-muted">{anciennete(lot.storage_date)}</td>
                       <td className="cell-mono">
-                        {formatDerniereMesure(dernieresMesures.get(lot.id) || dernieresMesures.get(lot.entrepot_id))}
+                        {formatDerniereMesure(dernieresMesures.get(lot.id) || dernieresMesures.get(lot.warehouse_id))}
                       </td>
-                      <td><StatutBadge statut={lot.statut} /></td>
+                      <td><StatutBadge statut={lot.status} /></td>
                     </tr>
                   ))}
                 </tbody>
