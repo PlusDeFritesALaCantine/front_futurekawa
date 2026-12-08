@@ -2,14 +2,9 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../api/client'
 import StatutBadge from '../components/StatutBadge'
-import type { DashboardResponse, Pays } from '../types'
+import type { DashboardResponse } from '../types'
+import { PAYS_CODE, PAYS_NOM } from '../types'
 import { getSeuil, useSeuils } from '../config/seuils'
-
-const PAYS_CLASS: Record<string, string> = {
-  brazil: 'br',
-  ecuador: 'eq',
-  colombia: 'co',
-}
 
 export default function Dashboard() {
   // Hydrate les seuils des trois pays depuis l'API (source de vérité unique).
@@ -72,12 +67,12 @@ export default function Dashboard() {
 
       <div className="country-grid">
         {pays.map(p => {
-          const paysKey = p.name as Pays
-          const cls = PAYS_CLASS[p.name] || 'br'
+          const paysKey = p.id
+          const cls = PAYS_CODE[p.id] || 'br'
           const seuilTemp = getSeuil(paysKey, 'temperature')
           const seuilHum = getSeuil(paysKey, 'humidity')
-          const temp = p.latest_measure?.temperature
-          const hum = p.latest_measure?.humidity
+          const temp = p.latest_measurement?.temperature
+          const hum = p.latest_measurement?.humidity
 
           function tempPos(v: number) {
             const range = 40 - 16
@@ -90,15 +85,15 @@ export default function Dashboard() {
 
           return (
             <div
-              key={p.name}
+              key={p.id}
               className={`ccard ${p.status === 'unavailable' ? 'indisponible' : ''}`}
-              onClick={() => p.status === 'ok' && navigate(`/lots?pays=${p.name}`)}
+              onClick={() => p.status === 'ok' && navigate(`/lots?pays=${p.id}`)}
             >
               <div className={`ccard-bar ${cls}`} />
               <div className="ccard-body">
                 <div className="ccard-top">
-                  <div className="ccard-name">{p.name}</div>
-                  <StatutBadge statut={p.status === 'ok' ? 'ok' : 'indisponible'} />
+                  <div className="ccard-name">{p.name ?? PAYS_NOM[p.id]}</div>
+                  <StatutBadge statut={p.status === 'ok' ? 'ok' : 'unavailable'} />
                 </div>
 
                 {p.status === 'ok' ? (
@@ -140,8 +135,8 @@ export default function Dashboard() {
                     <div className="ccard-foot">
                       <span>Dernière mesure</span>
                       <span className="mono">
-                        {p.latest_measure
-                          ? new Date(p.latest_measure.timestamp).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
+                        {p.latest_measurement
+                          ? new Date(p.latest_measurement.timestamp).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
                           : '—'}
                       </span>
                     </div>

@@ -199,10 +199,10 @@ body {
   display: inline-flex; align-items: center; gap: 5px;
 }
 .badge.ok { background: rgba(95,163,116,.15); color: var(--green); }
-.badge.compliant { background: rgba(95,163,116,.15); color: var(--green); }
+
 .badge.in_alert { background: rgba(223,179,85,.15); color: var(--yellow); }
 .badge.expired { background: rgba(209,96,74,.15); color: var(--red); }
-.badge.indisponible { background: rgba(111,97,81,.15); color: var(--text-faint); }
+.badge.unavailable { background: rgba(111,97,81,.15); color: var(--text-faint); }
 .badge.crit { background: rgba(209,96,74,.15); color: var(--red); }
 .badge .dot { width: 5px; height: 5px; background: currentColor; }
 .badge-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
@@ -287,7 +287,7 @@ tbody tr:hover { background: var(--surface-2); }
 .status-chip.compliant { background: rgba(95,163,116,.15); color: var(--green); }
 .status-chip .dot { width: 5px; height: 5px; background: currentColor; }
 
-.row-compliant { }
+.row-ok { }
 .row-in_alert { }
 .row-expired { }
 

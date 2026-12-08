@@ -1,15 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import api from '../api/client'
 import type { AlerteJournal, AlerteStatut, Page, Pays } from '../types'
-import { statutAlerte } from '../types'
+import { PAYS, PAYS_NOM, statutAlerte } from '../types'
 
-const PAYS: Pays[] = ['brazil', 'ecuador', 'colombia']
+type AlerteDuPays = AlerteJournal & { pays: Pays }
 const PAGE_SIZE = 20
 
 const LIBELLE_STATUT: Record<AlerteStatut, string> = {
   open: 'Ouverte',
-  acknowledged: 'Prise en charge',
-  resolved: 'Résolue',
+  ended: 'Clôturée',
 }
 
 function dateCourte(iso: string | null): string {
@@ -18,22 +17,22 @@ function dateCourte(iso: string | null): string {
 }
 
 /**
- * Journal des alertes persistées : historique, prise en charge et clôture.
+ * Journal des alertes persistées : historique et clôture.
  *
  * Distinct de la vue du dessus, qui montre l'état courant recalculé. Ici chaque
- * alerte a une identité et un cycle de vie, donc une trace : qui l'a prise en
- * charge, quand, et si un e-mail est parti.
+ * alerte a une identité et un cycle de vie, donc une trace : qui l'a clôturée,
+ * quand, et si un e-mail est parti.
  */
 export default function JournalAlertes({ paysFiltre }: { paysFiltre: string }) {
   const [statut, setStatut] = useState<AlerteStatut | 'tous'>('open')
   const [page, setPage] = useState(0)
-  const [donnees, setDonnees] = useState<AlerteJournal[]>([])
+  const [donnees, setDonnees] = useState<AlerteDuPays[]>([])
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [enCours, setEnCours] = useState<string | null>(null)
+  const [enCours, setEnCours] = useState<number | null>(null)
 
-  const cibles = paysFiltre === 'tous' ? PAYS : [paysFiltre as Pays]
+  const cibles = paysFiltre === 'tous' ? PAYS : [Number(paysFiltre) as Pays]
 
   const charger = useCallback(async () => {
     setLoading(true)
@@ -45,12 +44,12 @@ export default function JournalAlertes({ paysFiltre }: { paysFiltre: string }) {
       const reponses = await Promise.all(
         cibles.map(p =>
           api.get<Page<AlerteJournal>>(`/countries/${p}/alerts/journal`, { params })
-            .then(r => r.data)
-            .catch(() => ({ items: [], total: 0, limit: PAGE_SIZE, offset: 0 }))
+            .then(r => ({ ...r.data, items: r.data.items.map(a => ({ ...a, pays: p })) }))
+            .catch(() => ({ items: [] as AlerteDuPays[], total: 0, limit: PAGE_SIZE, offset: 0 }))
         )
       )
       const items = reponses.flatMap(r => r.items)
-      items.sort((a, b) => (b.triggered_at ?? '').localeCompare(a.triggered_at ?? ''))
+      items.sort((a, b) => (b.start_date ?? '').localeCompare(a.start_date ?? ''))
       setDonnees(items)
       setTotal(reponses.reduce((s, r) => s + r.total, 0))
     } catch {
@@ -63,15 +62,14 @@ export default function JournalAlertes({ paysFiltre }: { paysFiltre: string }) {
   useEffect(() => { charger() }, [charger])
   useEffect(() => { setPage(0) }, [paysFiltre, statut])
 
-  async function agir(alerte: AlerteJournal, action: 'acknowledge' | 'resolve') {
+  async function cloturer(alerte: AlerteDuPays) {
     setEnCours(alerte.id)
     setError(null)
     try {
-      const corps = action === 'acknowledge' ? { by: 'Interface siège' } : undefined
-      await api.patch(`/countries/${alerte.country}/alerts/${alerte.id}/${action}`, corps)
+      await api.patch(`/countries/${alerte.pays}/alerts/${alerte.id}/end`, { by: 'Interface siège' })
       await charger()
     } catch {
-      setError(`Action « ${action} » impossible sur l’alerte ${alerte.id.slice(0, 8)}.`)
+      setError(`Impossible de clôturer l’alerte #${alerte.id}.`)
     } finally {
       setEnCours(null)
     }
@@ -91,8 +89,7 @@ export default function JournalAlertes({ paysFiltre }: { paysFiltre: string }) {
           onChange={e => setStatut(e.target.value as AlerteStatut | 'tous')}
         >
           <option value='open'>Ouvertes</option>
-          <option value='acknowledged'>Prises en charge</option>
-          <option value='resolved'>Résolues</option>
+          <option value='ended'>Clôturées</option>
           <option value="tous">Toutes</option>
         </select>
       </div>
@@ -123,9 +120,9 @@ export default function JournalAlertes({ paysFiltre }: { paysFiltre: string }) {
                 {donnees.map(a => {
                   const s = statutAlerte(a)
                   return (
-                    <tr key={a.id}>
-                      <td className="cell-mono">{dateCourte(a.triggered_at)}</td>
-                      <td className="cell-muted">{a.country}</td>
+                    <tr key={`${a.pays}-${a.id}`}>
+                      <td className="cell-mono">{dateCourte(a.start_date)}</td>
+                      <td className="cell-muted">{PAYS_NOM[a.pays]}</td>
                       <td>{a.type}</td>
                       <td className={a.severity === 'critical' ? 'cell-alert' : ''}>
                         {a.severity}
@@ -133,29 +130,18 @@ export default function JournalAlertes({ paysFiltre }: { paysFiltre: string }) {
                       <td>{a.message}</td>
                       <td>
                         {LIBELLE_STATUT[s]}
-                        {a.acknowledged_by && <span className="cell-muted"> — {a.acknowledged_by}</span>}
+                        {a.ended_by && <span className="cell-muted"> — {a.ended_by}</span>}
                       </td>
-                      <td className="cell-muted">{a.emailed_at ? 'envoyé' : '—'}</td>
+                      <td className="cell-muted">{a.email_sent_date ? 'envoyé' : '—'}</td>
                       <td>
-                        {s !== 'resolved' && (
-                          <>
-                            {s === 'open' && (
-                              <button
-                                className="btn-ghost"
-                                disabled={enCours === a.id}
-                                onClick={() => agir(a, 'acknowledge')}
-                              >
-                                Prendre en charge
-                              </button>
-                            )}
-                            <button
-                              className="btn-ghost"
-                              disabled={enCours === a.id}
-                              onClick={() => agir(a, 'resolve')}
-                            >
-                              Clôturer
-                            </button>
-                          </>
+                        {s === 'open' && (
+                          <button
+                            className="btn-ghost"
+                            disabled={enCours === a.id}
+                            onClick={() => cloturer(a)}
+                          >
+                            Clôturer
+                          </button>
                         )}
                       </td>
                     </tr>

@@ -3,20 +3,23 @@ import { useParams, useNavigate, Link } from 'react-router-dom'
 import api, { normaliserPage } from '../api/client'
 import StatutBadge from '../components/StatutBadge'
 import MesureChart from '../components/MesureChart'
-import type { Lot, Mesure, Page, Pays } from '../types'
+import type { Lot, Mesure, Page } from '../types'
+import { PAYS_NOM, toPays } from '../types'
 import { getSeuil, useSeuils } from '../config/seuils'
 
 const POINTS_COURBE_MAX = 500
 
 export default function LotDetail() {
-  const { pays, lotId } = useParams<{ pays: string; lotId: string }>()
+  const params = useParams<{ pays: string; lotId: string }>()
+  const pays = toPays(params.pays)
+  const lotId = Number(params.lotId)
   const [lot, setLot] = useState<Lot | null>(null)
   const [mesures, setMesures] = useState<Mesure[]>([])
   const [error, setError] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
   const navigate = useNavigate()
 
-  useSeuils(pays as Pays)
+  useSeuils(pays)
 
   useEffect(() => {
     let vivant = true
@@ -29,7 +32,7 @@ export default function LotDetail() {
 
         // Le filtrage se fait côté serveur : inutile de rapatrier tout
         // l'historique du pays pour n'en garder qu'un entrepôt.
-        const { data } = await api.get<Page<Mesure>>(`/countries/${pays}/measures`, {
+        const { data } = await api.get<Page<Mesure>>(`/countries/${pays}/measurements`, {
           params: {
             warehouse_id: found.warehouse_id,
             start: new Date(found.storage_date).toISOString(),
@@ -39,13 +42,13 @@ export default function LotDetail() {
         // L'API trie du plus récent au plus ancien ; les courbes se lisent à l'endroit.
         if (vivant) setMesures([...normaliserPage<Mesure>(data, POINTS_COURBE_MAX, 0).items].reverse())
       })
-      .catch(() => { if (vivant) setError(`Impossible de charger les données pour ${pays}.`) })
+      .catch(() => { if (vivant) setError(`Impossible de charger les données pour ${PAYS_NOM[pays]}.`) })
 
     return () => { vivant = false }
   }, [pays, lotId])
 
   function handleDelete() {
-    if (!window.confirm(`Supprimer le lot ${lotId} ? Cette action est irréversible.`)) return
+    if (!window.confirm(`Supprimer le lot #${lotId} ? Cette action est irréversible.`)) return
     setDeleting(true)
     // Passe par le siège : le front ne s'adresse jamais directement à une API pays.
     api.delete(`/countries/${pays}/batches/${lotId}`)
@@ -62,9 +65,9 @@ export default function LotDetail() {
 
   if (!lot) return <div className="loading"><span className="spinner" />Chargement…</div>
 
-  const paysLabel = pays ? pays.charAt(0).toUpperCase() + pays.slice(1) : ''
-  const seuilTemp = getSeuil(pays as Pays, 'temperature')
-  const seuilHum = getSeuil(pays as Pays, 'humidity')
+  const paysLabel = PAYS_NOM[pays]
+  const seuilTemp = getSeuil(pays, 'temperature')
+  const seuilHum = getSeuil(pays, 'humidity')
 
   return (
     <div>
@@ -79,8 +82,8 @@ export default function LotDetail() {
         </button>
       </div>
 
-      <h1 className="detail-id">{lot.id}</h1>
-      <p className="detail-sub">{lot.farm} — {paysLabel}</p>
+      <h1 className="detail-id">Lot #{lot.id}</h1>
+      <p className="detail-sub">{lot.farm?.name ?? '—'} — {paysLabel}</p>
 
       <div className="info-bar">
         <div className="info-cell">
@@ -89,11 +92,11 @@ export default function LotDetail() {
         </div>
         <div className="info-cell">
           <div className="info-lbl">Exploitation</div>
-          <div className="info-val">{lot.farm}</div>
+          <div className="info-val">{lot.farm?.name ?? '—'}</div>
         </div>
         <div className="info-cell">
           <div className="info-lbl">Entrepôt</div>
-          <div className="info-val">{lot.warehouse_id}</div>
+          <div className="info-val">{lot.warehouse?.address ?? (lot.warehouse_id != null ? `#${lot.warehouse_id}` : '—')}</div>
         </div>
         <div className="info-cell">
           <div className="info-lbl">Date stockage</div>
@@ -124,7 +127,7 @@ export default function LotDetail() {
           <div className="chart-card">
             <div className="chart-title">Température (°C) — <b>seuils {paysLabel} : {seuilTemp.min}–{seuilTemp.max}°C / idéal {seuilTemp.ideal}°C</b></div>
             <div className="chart-canvas-wrap">
-              <MesureChart mesures={mesures} type="temperature" pays={pays as Pays} />
+              <MesureChart mesures={mesures} type="temperature" pays={pays} />
             </div>
             <div className="chart-legend">
               <div className="leg-item"><span className="leg-swatch" style={{ background: 'var(--blue)' }} />Température</div>
@@ -136,7 +139,7 @@ export default function LotDetail() {
           <div className="chart-card">
             <div className="chart-title">Humidité (%) — <b>seuils {paysLabel} : {seuilHum.min}–{seuilHum.max}% / idéal {seuilHum.ideal}%</b></div>
             <div className="chart-canvas-wrap">
-              <MesureChart mesures={mesures} type="humidity" pays={pays as Pays} />
+              <MesureChart mesures={mesures} type="humidity" pays={pays} />
             </div>
             <div className="chart-legend">
               <div className="leg-item"><span className="leg-swatch" style={{ background: 'var(--gold)' }} />Humidité</div>

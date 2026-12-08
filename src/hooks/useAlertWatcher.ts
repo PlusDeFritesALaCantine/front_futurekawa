@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import api from '../api/client'
 import type { AlertesResponse, DashboardResponse, Pays } from '../types'
-
-const PAYS: Pays[] = ['brazil', 'ecuador', 'colombia']
+import { PAYS, PAYS_NOM } from '../types'
 const POLL_INTERVAL_MS = 15000
 const STALE_THRESHOLD_MS = 5 * 60 * 1000
 
@@ -42,14 +41,14 @@ export function useAlertWatcher() {
                   id: key,
                   kind: 'lot',
                   pays,
-                  title: `Lot ${lot.id} en alerte`,
+                  title: `Lot #${lot.id} en alerte`,
                   message: reason,
                 })
               }
             }
           }
 
-          for (const { measure: mesure, reason } of data.out_of_range_measures ?? []) {
+          for (const { measurement: mesure, reason } of data.out_of_range_measurements ?? []) {
             const key = `mesure-${pays}-${mesure.id}`
             if (!seen.has(key)) {
               seen.add(key)
@@ -58,7 +57,7 @@ export function useAlertWatcher() {
                   id: key,
                   kind: 'mesure',
                   pays,
-                  title: `Mesure hors seuil — ${mesure.warehouse_id}`,
+                  title: `Mesure hors seuil — entrepôt ${mesure.sensor?.warehouse_id ?? '?'}`,
                   message: reason,
                 })
               }
@@ -87,15 +86,15 @@ export function useAlertWatcher() {
       const fresh: AlertToast[] = []
 
       for (const p of dashboard.countries ?? []) {
-        const pays = p.name as Pays
+        const pays = p.id as Pays
         const previous = paysHealth.current.get(pays)
 
         let health: PaysHealth
         if (p.status === 'unavailable') {
           health = 'indisponible'
         } else if (
-          !p.latest_measure ||
-          Date.now() - new Date(p.latest_measure.timestamp).getTime() > STALE_THRESHOLD_MS
+          !p.latest_measurement ||
+          Date.now() - new Date(p.latest_measurement.timestamp).getTime() > STALE_THRESHOLD_MS
         ) {
           health = 'stale'
         } else {
@@ -109,7 +108,7 @@ export function useAlertWatcher() {
               id: `health-${pays}-${Date.now()}`,
               kind: 'indisponible',
               pays,
-              title: `API ${pays} indisponible`,
+              title: `API ${PAYS_NOM[pays]} indisponible`,
               message: 'Impossible de joindre le backend pays — données non remontées au siège.',
             })
           } else if (health === 'stale') {
@@ -117,8 +116,8 @@ export function useAlertWatcher() {
               id: `health-${pays}-${Date.now()}`,
               kind: 'stale',
               pays,
-              title: `Aucune donnée récente — ${pays}`,
-              message: p.latest_measure
+              title: `Aucune donnée récente — ${PAYS_NOM[pays]}`,
+              message: p.latest_measurement
                 ? 'Le capteur ne remonte plus de mesure depuis plus de 5 minutes.'
                 : 'Aucune mesure n\'a encore été reçue pour ce pays.',
             })

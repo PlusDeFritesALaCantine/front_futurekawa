@@ -1,25 +1,60 @@
-export type Pays = 'brazil' | 'ecuador' | 'colombia'
+/** Country id (country.id in the database). */
+export type Pays = 1 | 2 | 3
 
-export type LotStatut = 'compliant' | 'in_alert' | 'expired'
+// shortcut: fixed list of country ids/names, load it from GET /countries if countries become editable
+export const PAYS: Pays[] = [1, 2, 3]
+export const PAYS_NOM: Record<Pays, string> = { 1: 'Brazil', 2: 'Ecuador', 3: 'Colombia' }
+/** Short code used for CSS classes and labels. */
+export const PAYS_CODE: Record<Pays, string> = { 1: 'br', 2: 'eq', 3: 'co' }
 
-export type Statut = LotStatut | 'ok' | 'indisponible'
+export function toPays(value: unknown): Pays {
+  const n = Number(value)
+  return (PAYS as number[]).includes(n) ? (n as Pays) : 1
+}
+
+/** Status stored by the API ('ok' | 'expired'), plus 'in_alert' derived by the front. */
+export type LotStatut = 'ok' | 'in_alert' | 'expired'
+
+export type Statut = LotStatut | 'unavailable'
+
+export interface Warehouse {
+  id: number
+  address: string | null
+  country_id: number | null
+}
+
+export interface Farm {
+  id: number
+  name: string | null
+  location: string
+  country_id: number | null
+}
+
+export interface Sensor {
+  id: number
+  description: string
+  mqtt_topic: string
+  warehouse_id: number | null
+}
 
 export interface Lot {
-  id: string
-  country: string
-  farm: string
-  warehouse_id: string
+  id: number
   storage_date: string
-  status: LotStatut
+  status: 'ok' | 'expired'
+  warehouse_id: number | null
+  farm_id: number | null
+  warehouse: Warehouse | null
+  farm: Farm | null
 }
 
 export interface Mesure {
-  id: string
-  warehouse_id: string
-  batch_id?: string
+  id: number
   temperature: number
   humidity: number
   timestamp: string
+  sensor_id: number | null
+  batch_id: number | null
+  sensor: Sensor | null
 }
 
 export interface AlerteLot {
@@ -28,29 +63,30 @@ export interface AlerteLot {
 }
 
 export interface AlerteMesure {
-  measure: Mesure
+  measurement: Mesure
   reason: string
   severity: 'low' | 'critical'
 }
 
 export interface AlertesResponse {
   problematic_batches: AlerteLot[]
-  out_of_range_measures: AlerteMesure[]
+  out_of_range_measurements: AlerteMesure[]
 }
 
 export interface PaysSummary {
-  name: string
+  id: Pays
+  name: string | null
   status: 'ok' | 'unavailable'
   batch_count: number | null
   alert_count: number | null
-  latest_measure: Mesure | null
+  latest_measurement: Mesure | null
 }
 
 export interface DashboardResponse {
   countries: PaysSummary[]
 }
 
-/** Enveloppe de pagination renvoyée par les endpoints bornés de l'API. */
+/** Pagination envelope returned by the bounded API endpoints. */
 export interface Page<T> {
   items: T[]
   total: number
@@ -59,38 +95,34 @@ export interface Page<T> {
 }
 
 export interface ParametresPays {
-  slug: Pays
+  id: Pays
   name: string
   ideal_temperature: number
-  temperature_tolerance: number
+  temperature_threshold: number
   ideal_humidity: number
-  humidity_tolerance: number
-  shelf_life_days: number
+  humidity_threshold: number
   manager_email: string
-  alerts_enabled: boolean
+  alerts_activated: boolean
+  last_updated: string | null
 }
 
 export type AlerteType = 'temperature' | 'humidity' | 'expiration'
-export type AlerteStatut = 'open' | 'acknowledged' | 'resolved'
+export type AlerteStatut = 'open' | 'ended'
 
-/** Alerte persistée, avec son cycle de vie (cf. table `alerts` de l'API pays). */
+/** Persisted alert (table `alert`). Its country comes from the journal it was loaded from. */
 export interface AlerteJournal {
-  id: string
-  country: string
-  warehouse_id: string
-  batch_id: string | null
-  measure_id: string | null
+  id: number
   type: AlerteType
   severity: 'low' | 'critical'
   message: string
-  triggered_at: string | null
-  emailed_at: string | null
-  acknowledged_at: string | null
-  acknowledged_by: string | null
-  resolved_at: string | null
+  start_date: string | null
+  end_date: string | null
+  email_sent_date: string | null
+  ended_by: string | null
+  measurement_id: number | null
+  measurement: Mesure | null
 }
 
 export function statutAlerte(a: AlerteJournal): AlerteStatut {
-  if (a.resolved_at) return 'resolved'
-  return a.acknowledged_at ? 'acknowledged' : 'open'
+  return a.end_date ? 'ended' : 'open'
 }
