@@ -10,21 +10,21 @@ interface Seuil { ideal: number; tolerance: number }
  * Repli utilisé tant que l'API n'a pas répondu (premier rendu, siège
  * injoignable). Ce n'est plus la source de vérité : celle-ci est la table
  * `pays` de l'API pays, modifiable depuis la page Paramètres et lue ici via
- * GET /pays/{pays}/parametres. Avant, ces valeurs étaient dupliquées dans
+ * GET /pays/{pays}/parameters. Avant, ces valeurs étaient dupliquées dans
  * trois fichiers qui se contredisaient.
  */
 const DEFAUTS: Record<Pays, Record<MesureType, Seuil>> = {
-  bresil:   { temperature: { ideal: 29, tolerance: 3 }, humidity: { ideal: 55, tolerance: 2 } },
-  equateur: { temperature: { ideal: 31, tolerance: 3 }, humidity: { ideal: 60, tolerance: 2 } },
-  colombie: { temperature: { ideal: 26, tolerance: 3 }, humidity: { ideal: 80, tolerance: 2 } },
+  brazil:   { temperature: { ideal: 29, tolerance: 3 }, humidity: { ideal: 55, tolerance: 2 } },
+  ecuador: { temperature: { ideal: 31, tolerance: 3 }, humidity: { ideal: 60, tolerance: 2 } },
+  colombia: { temperature: { ideal: 26, tolerance: 3 }, humidity: { ideal: 80, tolerance: 2 } },
 }
 
 const cache: Partial<Record<Pays, Record<MesureType, Seuil>>> = {}
 
 export function appliquerParametres(p: ParametresPays): void {
   cache[p.slug] = {
-    temperature: { ideal: p.temperature_ideale, tolerance: p.temperature_tolerance },
-    humidity: { ideal: p.humidite_ideale, tolerance: p.humidite_tolerance },
+    temperature: { ideal: p.ideal_temperature, tolerance: p.temperature_tolerance },
+    humidity: { ideal: p.ideal_humidity, tolerance: p.humidity_tolerance },
   }
 }
 
@@ -34,11 +34,11 @@ export function getSeuil(pays: Pays, type: MesureType) {
 }
 
 export async function chargerSeuils(pays: Pays): Promise<void> {
-  const { data } = await api.get<ParametresPays>(`/pays/${pays}/parametres`)
+  const { data } = await api.get<ParametresPays>(`/countries/${pays}/parameters`)
   appliquerParametres(data)
 }
 
-const TOUS: Pays[] = ['bresil', 'equateur', 'colombie']
+const TOUS: Pays[] = ['brazil', 'ecuador', 'colombia']
 
 /**
  * Hydrate le cache des seuils et re-rend le composant une fois l'API répondue.

@@ -21,7 +21,7 @@ export default function LotDetail() {
   useEffect(() => {
     let vivant = true
 
-    api.get<Lot[]>(`/pays/${pays}/lots`)
+    api.get<Lot[]>(`/countries/${pays}/batches`)
       .then(async lotsRes => {
         const found = lotsRes.data.find(l => l.id === lotId)
         if (!found) { if (vivant) setError('Lot introuvable.'); return }
@@ -29,10 +29,10 @@ export default function LotDetail() {
 
         // Le filtrage se fait côté serveur : inutile de rapatrier tout
         // l'historique du pays pour n'en garder qu'un entrepôt.
-        const { data } = await api.get<Page<Mesure>>(`/pays/${pays}/mesures`, {
+        const { data } = await api.get<Page<Mesure>>(`/countries/${pays}/measures`, {
           params: {
-            entrepot_id: found.entrepot_id,
-            debut: new Date(found.date_stockage).toISOString(),
+            warehouse_id: found.warehouse_id,
+            start: new Date(found.storage_date).toISOString(),
             limit: POINTS_COURBE_MAX,
           },
         })
@@ -48,7 +48,7 @@ export default function LotDetail() {
     if (!window.confirm(`Supprimer le lot ${lotId} ? Cette action est irréversible.`)) return
     setDeleting(true)
     // Passe par le siège : le front ne s'adresse jamais directement à une API pays.
-    api.delete(`/pays/${pays}/lots/${lotId}`)
+    api.delete(`/countries/${pays}/batches/${lotId}`)
       .then(() => navigate(`/lots?pays=${pays}`))
       .catch(() => { setError('Impossible de supprimer le lot.'); setDeleting(false) })
   }
@@ -80,7 +80,7 @@ export default function LotDetail() {
       </div>
 
       <h1 className="detail-id">{lot.id}</h1>
-      <p className="detail-sub">{lot.exploitation} — {paysLabel}</p>
+      <p className="detail-sub">{lot.farm} — {paysLabel}</p>
 
       <div className="info-bar">
         <div className="info-cell">
@@ -89,19 +89,19 @@ export default function LotDetail() {
         </div>
         <div className="info-cell">
           <div className="info-lbl">Exploitation</div>
-          <div className="info-val">{lot.exploitation}</div>
+          <div className="info-val">{lot.farm}</div>
         </div>
         <div className="info-cell">
           <div className="info-lbl">Entrepôt</div>
-          <div className="info-val">{lot.entrepot_id}</div>
+          <div className="info-val">{lot.warehouse_id}</div>
         </div>
         <div className="info-cell">
           <div className="info-lbl">Date stockage</div>
-          <div className="info-val">{new Date(lot.date_stockage).toLocaleDateString('fr-FR')}</div>
+          <div className="info-val">{new Date(lot.storage_date).toLocaleDateString('fr-FR')}</div>
         </div>
         <div className="info-cell">
           <div className="info-lbl">Statut</div>
-          <div className="info-val"><StatutBadge statut={lot.statut} /></div>
+          <div className="info-val"><StatutBadge statut={lot.status} /></div>
         </div>
         <div className="info-cell">
           <div className="info-lbl">Mesures</div>

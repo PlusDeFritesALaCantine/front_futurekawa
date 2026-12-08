@@ -1,53 +1,53 @@
-export type Pays = 'bresil' | 'equateur' | 'colombie'
+export type Pays = 'brazil' | 'ecuador' | 'colombia'
 
-export type LotStatut = 'conforme' | 'en_alerte' | 'perime'
+export type LotStatut = 'compliant' | 'in_alert' | 'expired'
 
 export type Statut = LotStatut | 'ok' | 'indisponible'
 
 export interface Lot {
   id: string
-  pays: string
-  exploitation: string
-  entrepot_id: string
-  date_stockage: string
-  statut: LotStatut
+  country: string
+  farm: string
+  warehouse_id: string
+  storage_date: string
+  status: LotStatut
 }
 
 export interface Mesure {
   id: string
-  entrepot_id: string
-  lot_id?: string
+  warehouse_id: string
+  batch_id?: string
   temperature: number
   humidity: number
   timestamp: string
 }
 
 export interface AlerteLot {
-  lot: Lot
-  raison: string
+  batch: Lot
+  reason: string
 }
 
 export interface AlerteMesure {
-  mesure: Mesure
-  raison: string
-  severite: 'bas' | 'critique'
+  measure: Mesure
+  reason: string
+  severity: 'low' | 'critical'
 }
 
 export interface AlertesResponse {
-  lots_problematiques: AlerteLot[]
-  mesures_hors_seuil: AlerteMesure[]
+  problematic_batches: AlerteLot[]
+  out_of_range_measures: AlerteMesure[]
 }
 
 export interface PaysSummary {
-  nom: string
-  status: 'ok' | 'indisponible'
-  nb_lots: number | null
-  nb_alertes: number | null
-  derniere_mesure: Mesure | null
+  name: string
+  status: 'ok' | 'unavailable'
+  batch_count: number | null
+  alert_count: number | null
+  latest_measure: Mesure | null
 }
 
 export interface DashboardResponse {
-  pays: PaysSummary[]
+  countries: PaysSummary[]
 }
 
 /** Enveloppe de pagination renvoyée par les endpoints bornés de l'API. */
@@ -60,37 +60,37 @@ export interface Page<T> {
 
 export interface ParametresPays {
   slug: Pays
-  nom: string
-  temperature_ideale: number
+  name: string
+  ideal_temperature: number
   temperature_tolerance: number
-  humidite_ideale: number
-  humidite_tolerance: number
-  peremption_jours: number
-  email_responsable: string
-  alertes_actives: boolean
+  ideal_humidity: number
+  humidity_tolerance: number
+  shelf_life_days: number
+  manager_email: string
+  alerts_enabled: boolean
 }
 
-export type AlerteType = 'temperature' | 'humidite' | 'peremption'
-export type AlerteStatut = 'ouverte' | 'acquittee' | 'resolue'
+export type AlerteType = 'temperature' | 'humidity' | 'expiration'
+export type AlerteStatut = 'open' | 'acknowledged' | 'resolved'
 
-/** Alerte persistée, avec son cycle de vie (cf. table `alertes` de l'API pays). */
+/** Alerte persistée, avec son cycle de vie (cf. table `alerts` de l'API pays). */
 export interface AlerteJournal {
   id: string
-  pays: string
-  entrepot_id: string
-  lot_id: string | null
-  mesure_id: string | null
+  country: string
+  warehouse_id: string
+  batch_id: string | null
+  measure_id: string | null
   type: AlerteType
-  severite: 'bas' | 'critique'
+  severity: 'low' | 'critical'
   message: string
-  declenchee_le: string | null
-  email_envoye_le: string | null
-  acquittee_le: string | null
-  acquittee_par: string | null
-  resolue_le: string | null
+  triggered_at: string | null
+  emailed_at: string | null
+  acknowledged_at: string | null
+  acknowledged_by: string | null
+  resolved_at: string | null
 }
 
 export function statutAlerte(a: AlerteJournal): AlerteStatut {
-  if (a.resolue_le) return 'resolue'
-  return a.acquittee_le ? 'acquittee' : 'ouverte'
+  if (a.resolved_at) return 'resolved'
+  return a.acknowledged_at ? 'acknowledged' : 'open'
 }

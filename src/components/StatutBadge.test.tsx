@@ -4,21 +4,21 @@ import StatutBadge from './StatutBadge'
 
 describe('StatutBadge', () => {
   it('affiche Conforme avec les bonnes classes', () => {
-    const { container } = render(<StatutBadge statut="conforme" />)
+    const { container } = render(<StatutBadge statut="compliant" />)
     expect(screen.getByText('Conforme')).toBeTruthy()
-    expect(container.firstChild).toHaveClass('badge', 'conforme')
+    expect(container.firstChild).toHaveClass('badge', 'compliant')
   })
 
   it('affiche Périmé avec les bonnes classes', () => {
-    const { container } = render(<StatutBadge statut="perime" />)
+    const { container } = render(<StatutBadge statut="expired" />)
     expect(screen.getByText('Périmé')).toBeTruthy()
-    expect(container.firstChild).toHaveClass('badge', 'perime')
+    expect(container.firstChild).toHaveClass('badge', 'expired')
   })
 
   it('affiche Alerte avec les bonnes classes', () => {
-    const { container } = render(<StatutBadge statut="en_alerte" />)
+    const { container } = render(<StatutBadge statut="in_alert" />)
     expect(screen.getByText('Alerte')).toBeTruthy()
-    expect(container.firstChild).toHaveClass('badge', 'en_alerte')
+    expect(container.firstChild).toHaveClass('badge', 'in_alert')
   })
 
   it('affiche Indisponible', () => {
@@ -28,7 +28,7 @@ describe('StatutBadge', () => {
   })
 
   it('contient un badge-dot', () => {
-    const { container } = render(<StatutBadge statut="conforme" />)
+    const { container } = render(<StatutBadge statut="compliant" />)
     const dot = container.querySelector('.badge-dot')
     expect(dot).toBeTruthy()
   })

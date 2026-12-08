@@ -2,20 +2,20 @@ import { describe, it, expect } from 'vitest'
 import type { Lot, Mesure } from '../types'
 
 const LOTS: Lot[] = [
-  { id: 'L3', pays: 'bresil', exploitation: 'Exploit C', entrepot_id: 'ent-bresil-1', date_stockage: '2025-06-01', statut: 'perime' },
-  { id: 'L1', pays: 'bresil', exploitation: 'Exploit A', entrepot_id: 'ent-bresil-1', date_stockage: '2025-01-01', statut: 'perime' },
-  { id: 'L2', pays: 'equateur', exploitation: 'Exploit B', entrepot_id: 'ent-equateur-1', date_stockage: '2025-03-15', statut: 'conforme' },
+  { id: 'L3', country: 'brazil', farm: 'Exploit C', warehouse_id: 'ent-bresil-1', storage_date: '2025-06-01', status: 'expired' },
+  { id: 'L1', country: 'brazil', farm: 'Exploit A', warehouse_id: 'ent-bresil-1', storage_date: '2025-01-01', status: 'expired' },
+  { id: 'L2', country: 'ecuador', farm: 'Exploit B', warehouse_id: 'ent-equateur-1', storage_date: '2025-03-15', status: 'compliant' },
 ]
 
 describe('Tri FIFO lots', () => {
-  it('trie les lots par date_stockage ASC', () => {
-    const tries = [...LOTS].sort((a, b) => new Date(a.date_stockage).getTime() - new Date(b.date_stockage).getTime())
+  it('trie les lots par storage_date ASC', () => {
+    const tries = [...LOTS].sort((a, b) => new Date(a.storage_date).getTime() - new Date(b.storage_date).getTime())
     expect(tries.map(l => l.id)).toEqual(['L1', 'L2', 'L3'])
   })
 
   it('le premier élément est le plus ancien', () => {
-    const tries = [...LOTS].sort((a, b) => new Date(a.date_stockage).getTime() - new Date(b.date_stockage).getTime())
-    expect(tries[0].date_stockage < tries[1].date_stockage).toBe(true)
+    const tries = [...LOTS].sort((a, b) => new Date(a.storage_date).getTime() - new Date(b.storage_date).getTime())
+    expect(tries[0].storage_date < tries[1].storage_date).toBe(true)
   })
 })
 
@@ -24,8 +24,8 @@ describe('Filtrage par date', () => {
   const dateFin = new Date('2025-06-30').getTime()
 
   it('filtre les lots par date de stockage', () => {
-    const result = LOTS.filter(l => new Date(l.date_stockage).getTime() >= dateDebut)
-      .filter(l => new Date(l.date_stockage).getTime() <= dateFin)
+    const result = LOTS.filter(l => new Date(l.storage_date).getTime() >= dateDebut)
+      .filter(l => new Date(l.storage_date).getTime() <= dateFin)
     expect(result.map(l => l.id)).toEqual(['L3', 'L2'])
   })
 
@@ -37,12 +37,12 @@ describe('Filtrage par date', () => {
 
 describe('Filtrage par pays', () => {
   it('filtre les lots par pays', () => {
-    const result = LOTS.filter(l => l.pays === 'bresil')
+    const result = LOTS.filter(l => l.country === 'brazil')
     expect(result.map(l => l.id)).toEqual(['L3', 'L1'])
   })
 
   it('retourne vide si le pays ne correspond pas', () => {
-    const result = LOTS.filter(l => l.pays === 'colombie')
+    const result = LOTS.filter(l => l.country === 'colombia')
     expect(result).toHaveLength(0)
   })
 })
@@ -88,7 +88,7 @@ describe('formatDerniereMesure', () => {
   })
 
   it('formate correctement une mesure', () => {
-    const m: Mesure = { id: 'M1', entrepot_id: 'ent-1', temperature: 29.5, humidity: 55.2, timestamp: '2025-12-11T08:00:00Z' }
+    const m: Mesure = { id: 'M1', warehouse_id: 'ent-1', temperature: 29.5, humidity: 55.2, timestamp: '2025-12-11T08:00:00Z' }
     const result = formatDerniereMesure(m)
     expect(result).toContain('30°C')
     expect(result).toContain('55%')

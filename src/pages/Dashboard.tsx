@@ -6,9 +6,9 @@ import type { DashboardResponse, Pays } from '../types'
 import { getSeuil, useSeuils } from '../config/seuils'
 
 const PAYS_CLASS: Record<string, string> = {
-  bresil: 'br',
-  equateur: 'eq',
-  colombie: 'co',
+  brazil: 'br',
+  ecuador: 'eq',
+  colombia: 'co',
 }
 
 export default function Dashboard() {
@@ -34,9 +34,9 @@ export default function Dashboard() {
 
   if (!data) return <div className="loading"><span className="spinner" />Chargement…</div>
 
-  const pays = data.pays ?? []
-  const totalLots = pays.reduce((s, p) => s + (p.nb_lots ?? 0), 0)
-  const totalAlertes = pays.reduce((s, p) => s + (p.nb_alertes ?? 0), 0)
+  const pays = data.countries ?? []
+  const totalLots = pays.reduce((s, p) => s + (p.batch_count ?? 0), 0)
+  const totalAlertes = pays.reduce((s, p) => s + (p.alert_count ?? 0), 0)
   const paysOk = pays.filter(p => p.status === 'ok').length
 
   return (
@@ -72,12 +72,12 @@ export default function Dashboard() {
 
       <div className="country-grid">
         {pays.map(p => {
-          const paysKey = p.nom as Pays
-          const cls = PAYS_CLASS[p.nom] || 'br'
+          const paysKey = p.name as Pays
+          const cls = PAYS_CLASS[p.name] || 'br'
           const seuilTemp = getSeuil(paysKey, 'temperature')
           const seuilHum = getSeuil(paysKey, 'humidity')
-          const temp = p.derniere_mesure?.temperature
-          const hum = p.derniere_mesure?.humidity
+          const temp = p.latest_measure?.temperature
+          const hum = p.latest_measure?.humidity
 
           function tempPos(v: number) {
             const range = 40 - 16
@@ -90,14 +90,14 @@ export default function Dashboard() {
 
           return (
             <div
-              key={p.nom}
-              className={`ccard ${p.status === 'indisponible' ? 'indisponible' : ''}`}
-              onClick={() => p.status === 'ok' && navigate(`/lots?pays=${p.nom}`)}
+              key={p.name}
+              className={`ccard ${p.status === 'unavailable' ? 'indisponible' : ''}`}
+              onClick={() => p.status === 'ok' && navigate(`/lots?pays=${p.name}`)}
             >
               <div className={`ccard-bar ${cls}`} />
               <div className="ccard-body">
                 <div className="ccard-top">
-                  <div className="ccard-name">{p.nom}</div>
+                  <div className="ccard-name">{p.name}</div>
                   <StatutBadge statut={p.status === 'ok' ? 'ok' : 'indisponible'} />
                 </div>
 
@@ -105,11 +105,11 @@ export default function Dashboard() {
                   <>
                     <div className="ccard-metrics">
                       <div className="metric">
-                        <div className="metric-num">{p.nb_lots ?? '—'}</div>
+                        <div className="metric-num">{p.batch_count ?? '—'}</div>
                         <div className="metric-lbl">Lots</div>
                       </div>
                       <div className="metric">
-                        <div className={`metric-num ${(p.nb_alertes ?? 0) > 0 ? 'danger' : ''}`}>{p.nb_alertes ?? '—'}</div>
+                        <div className={`metric-num ${(p.alert_count ?? 0) > 0 ? 'danger' : ''}`}>{p.alert_count ?? '—'}</div>
                         <div className="metric-lbl">Alertes</div>
                       </div>
                     </div>
@@ -140,8 +140,8 @@ export default function Dashboard() {
                     <div className="ccard-foot">
                       <span>Dernière mesure</span>
                       <span className="mono">
-                        {p.derniere_mesure
-                          ? new Date(p.derniere_mesure.timestamp).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
+                        {p.latest_measure
+                          ? new Date(p.latest_measure.timestamp).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
                           : '—'}
                       </span>
                     </div>

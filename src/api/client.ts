@@ -7,7 +7,7 @@ const api = axios.create({
 })
 
 /**
- * Normalise la réponse de /pays/{pays}/mesures : le siège renvoie une enveloppe
+ * Normalise la réponse de /pays/{pays}/measures : le siège renvoie une enveloppe
  * paginée { items, total, limit, offset }, mais certaines API pays rendent encore
  * un tableau brut. On accepte les deux pour que les pages ne plantent pas.
  */

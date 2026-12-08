@@ -4,7 +4,7 @@ import StatutBadge from '../components/StatutBadge'
 import JournalAlertes from '../components/JournalAlertes'
 import type { AlerteLot, AlerteMesure, Pays } from '../types'
 
-const PAYS: Pays[] = ['bresil', 'equateur', 'colombie']
+const PAYS: Pays[] = ['brazil', 'ecuador', 'colombia']
 
 interface AlerteLotPays extends AlerteLot { pays: Pays }
 interface AlerteMesurePays extends AlerteMesure { pays: Pays }
@@ -21,7 +21,7 @@ export default function Alertes() {
     setError(null)
     Promise.all(
       PAYS.map(p =>
-        api.get<{ lots_problematiques: AlerteLot[]; mesures_hors_seuil: AlerteMesure[] }>(`/pays/${p}/alertes`)
+        api.get<{ problematic_batches: AlerteLot[]; out_of_range_measures: AlerteMesure[] }>(`/countries/${p}/alerts`)
           .then(r => ({
             pays: p,
             data: r.data,
@@ -32,10 +32,10 @@ export default function Alertes() {
         const allLots: AlerteLotPays[] = []
         const allMesures: AlerteMesurePays[] = []
         for (const { pays: p, data } of results) {
-          for (const l of data.lots_problematiques) {
+          for (const l of data.problematic_batches) {
             allLots.push({ ...l, pays: p })
           }
-          for (const m of data.mesures_hors_seuil) {
+          for (const m of data.out_of_range_measures) {
             allMesures.push({ ...m, pays: p })
           }
         }
@@ -98,17 +98,17 @@ export default function Alertes() {
           {lotsFiltres.length === 0 ? (
             <div className="empty-note">Aucun lot périmé.</div>
           ) : (
-            lotsFiltres.map(({ lot, raison, pays: p }) => (
+            lotsFiltres.map(({ batch: lot, reason, pays: p }) => (
               <div key={`${p}-${lot.id}`} className="alert-card lot">
                 <div className="alert-left">
                   <span className="alert-entrepot">{lot.id}</span>
                   <span className="alert-meta">
-                    {lot.exploitation} — {p.charAt(0).toUpperCase() + p.slice(1)} — stocké le {new Date(lot.date_stockage).toLocaleDateString('fr-FR')}
+                    {lot.farm} — {p.charAt(0).toUpperCase() + p.slice(1)} — stocké le {new Date(lot.storage_date).toLocaleDateString('fr-FR')}
                   </span>
                 </div>
                 <div className="alert-right">
-                  <StatutBadge statut={lot.statut} />
-                  <span className="alert-raison">{raison}</span>
+                  <StatutBadge statut={lot.status} />
+                  <span className="alert-raison">{reason}</span>
                 </div>
               </div>
             ))
@@ -121,12 +121,12 @@ export default function Alertes() {
           {mesuresFiltrees.length === 0 ? (
             <div className="empty-note">Aucune mesure hors seuil.</div>
           ) : (
-            mesuresFiltrees.map(({ mesure, raison, severite, pays: p }) => (
+            mesuresFiltrees.map(({ measure: mesure, reason, severity, pays: p }) => (
               <div key={`${p}-${mesure.id}`} className="alert-card mesure">
                 <div>
                   <div className="alert-left">
-                    <span className="alert-entrepot">{mesure.entrepot_id}</span>
-                    <span className="alert-badge">{severite === 'critique' ? 'CRITIQUE' : 'ALERTE'}</span>
+                    <span className="alert-entrepot">{mesure.warehouse_id}</span>
+                    <span className="alert-badge">{severity === 'critical' ? 'CRITIQUE' : 'ALERTE'}</span>
                   </div>
                   <div className="alert-time">
                     {p.charAt(0).toUpperCase() + p.slice(1)} —{' '}
@@ -134,7 +134,7 @@ export default function Alertes() {
                     — {mesure.temperature?.toFixed(1)}°C / {mesure.humidity?.toFixed(1)}%
                   </div>
                 </div>
-                <span className="alert-detail">{raison}</span>
+                <span className="alert-detail">{reason}</span>
               </div>
             ))
           )}
