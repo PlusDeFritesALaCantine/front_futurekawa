@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import api from '../api/client'
 import type { Pays, ParametresPays } from '../types'
-import { PAYS, PAYS_NOM, toPays } from '../types'
+import { usePays } from '../hooks/usePays'
 import { appliquerParametres } from '../config/seuils'
 
 
@@ -14,7 +14,9 @@ const CHAMPS_NUM: { cle: keyof ParametresPays; label: string; unite: string; pas
 ]
 
 export default function Parametres() {
-  const [pays, setPays] = useState<Pays>(1)
+  const { ids, nom } = usePays()
+  const [choix, setPays] = useState<Pays>(0)
+  const pays = choix || ids[0] || 0
   const [valeurs, setValeurs] = useState<ParametresPays | null>(null)
   const [brouillon, setBrouillon] = useState<Partial<ParametresPays>>({})
   const [loading, setLoading] = useState(true)
@@ -28,13 +30,14 @@ export default function Parametres() {
     setError(null)
     setSucces(null)
     setBrouillon({})
+    if (!pays) return
     api.get<ParametresPays>(`/countries/${pays}/parameters`)
       .then(r => {
         if (!vivant) return
         setValeurs(r.data)
         appliquerParametres(r.data)
       })
-      .catch(() => { if (vivant) setError(`Paramètres ${PAYS_NOM[pays]} indisponibles.`) })
+      .catch(() => { if (vivant) setError(`Paramètres ${nom(pays)} indisponibles.`) })
       .finally(() => { if (vivant) setLoading(false) })
     return () => { vivant = false }
   }, [pays])
@@ -88,9 +91,9 @@ export default function Parametres() {
 
       <div className="filter-row">
         <span className="filter-label">Pays</span>
-        <select value={pays} onChange={e => setPays(toPays(e.target.value))}>
-          {PAYS.map(p => (
-            <option key={p} value={p}>{PAYS_NOM[p]}</option>
+        <select value={pays} onChange={e => setPays(Number(e.target.value))}>
+          {ids.map(p => (
+            <option key={p} value={p}>{nom(p)}</option>
           ))}
         </select>
       </div>

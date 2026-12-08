@@ -8,11 +8,12 @@ import 'dayjs/locale/fr'
 import api from '../api/client'
 import StatutBadge from '../components/StatutBadge'
 import type { Lot, Mesure } from '../types'
-import { PAYS, PAYS_NOM } from '../types'
+import { usePays } from '../hooks/usePays'
 const PAGE_SIZE = 20
 
 export default function Lots() {
   const [searchParams, setSearchParams] = useSearchParams()
+  const { ids, nom } = usePays()
   const pays = searchParams.get('pays') || ''
   const page = parseInt(searchParams.get('page') || '1', 10)
   const [lots, setLots] = useState<Lot[]>([])
@@ -28,7 +29,8 @@ export default function Lots() {
     setError(null)
     setDateDebut(null)
     setDateFin(null)
-    const paysList = pays ? [pays] : PAYS.map(String)
+    const paysList = pays ? [pays] : ids.map(String)
+    if (paysList.length === 0) return
     Promise.all(
       paysList.map(p => Promise.all([
         api.get<Lot[]>(`/countries/${p}/batches`),
@@ -58,7 +60,7 @@ export default function Lots() {
       })
       .catch(() => setError('API indisponible'))
       .finally(() => setLoading(false))
-  }, [pays])
+  }, [pays, ids.join()])
 
   const lotsFiltres = useMemo(() => {
     let result = lots
@@ -113,7 +115,7 @@ export default function Lots() {
           <span className="filter-label">Pays</span>
           <select value={pays} onChange={e => updateParam('pays', e.target.value)}>
             <option value="">Tous</option>
-            {PAYS.map(p => <option key={p} value={p}>{PAYS_NOM[p]}</option>)}
+            {ids.map(p => <option key={p} value={p}>{nom(p)}</option>)}
           </select>
 
           <DatePicker

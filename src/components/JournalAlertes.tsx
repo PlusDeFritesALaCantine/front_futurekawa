@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import api from '../api/client'
 import type { AlerteJournal, AlerteStatut, Page, Pays } from '../types'
-import { PAYS, PAYS_NOM, statutAlerte } from '../types'
+import { statutAlerte } from '../types'
+import { usePays } from '../hooks/usePays'
 
 type AlerteDuPays = AlerteJournal & { pays: Pays }
 const PAGE_SIZE = 20
@@ -32,7 +33,8 @@ export default function JournalAlertes({ paysFiltre }: { paysFiltre: string }) {
   const [error, setError] = useState<string | null>(null)
   const [enCours, setEnCours] = useState<number | null>(null)
 
-  const cibles = paysFiltre === 'tous' ? PAYS : [Number(paysFiltre) as Pays]
+  const { ids, nom } = usePays()
+  const cibles = paysFiltre === 'tous' ? ids : [Number(paysFiltre)]
 
   const charger = useCallback(async () => {
     setLoading(true)
@@ -57,7 +59,7 @@ export default function JournalAlertes({ paysFiltre }: { paysFiltre: string }) {
     } finally {
       setLoading(false)
     }
-  }, [paysFiltre, statut, page])
+  }, [paysFiltre, statut, page, ids.join()])
 
   useEffect(() => { charger() }, [charger])
   useEffect(() => { setPage(0) }, [paysFiltre, statut])
@@ -122,7 +124,7 @@ export default function JournalAlertes({ paysFiltre }: { paysFiltre: string }) {
                   return (
                     <tr key={`${a.pays}-${a.id}`}>
                       <td className="cell-mono">{dateCourte(a.start_date)}</td>
-                      <td className="cell-muted">{PAYS_NOM[a.pays]}</td>
+                      <td className="cell-muted">{nom(a.pays)}</td>
                       <td>{a.type}</td>
                       <td className={a.severity === 'critical' ? 'cell-alert' : ''}>
                         {a.severity}

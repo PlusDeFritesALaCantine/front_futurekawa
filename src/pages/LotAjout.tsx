@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../api/client'
 import type { Farm, Warehouse } from '../types'
-import { PAYS, PAYS_NOM } from '../types'
+import { usePays } from '../hooks/usePays'
 
 interface FormData {
   country: string
@@ -19,6 +19,7 @@ const initial: FormData = {
 }
 
 export default function LotAjout() {
+  const { ids, nom } = usePays()
   const [form, setForm] = useState<FormData>(initial)
   const [farms, setFarms] = useState<Farm[]>([])
   const [warehouses, setWarehouses] = useState<Warehouse[]>([])
@@ -76,7 +77,7 @@ export default function LotAjout() {
             Pays
             <select required value={form.country} onChange={e => set('country', e.target.value)}>
               <option value="">-- Sélectionner --</option>
-              {PAYS.map(p => <option key={p} value={p}>{PAYS_NOM[p]}</option>)}
+              {ids.map(p => <option key={p} value={p}>{nom(p)}</option>)}
             </select>
           </label>
 

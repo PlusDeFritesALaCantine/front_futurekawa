@@ -1,16 +1,5 @@
-/** Country id (country.id in the database). */
-export type Pays = 1 | 2 | 3
-
-// shortcut: fixed list of country ids/names, load it from GET /countries if countries become editable
-export const PAYS: Pays[] = [1, 2, 3]
-export const PAYS_NOM: Record<Pays, string> = { 1: 'Brazil', 2: 'Ecuador', 3: 'Colombia' }
-/** Short code used for CSS classes and labels. */
-export const PAYS_CODE: Record<Pays, string> = { 1: 'br', 2: 'eq', 3: 'co' }
-
-export function toPays(value: unknown): Pays {
-  const n = Number(value)
-  return (PAYS as number[]).includes(n) ? (n as Pays) : 1
-}
+/** Country id (country.id in the database). Names come from GET /countries, see hooks/usePays. */
+export type Pays = number
 
 /** Status stored by the API ('ok' | 'expired'), plus 'in_alert' derived by the front. */
 export type LotStatut = 'ok' | 'in_alert' | 'expired'

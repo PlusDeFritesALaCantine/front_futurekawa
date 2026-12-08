@@ -8,7 +8,7 @@ import 'dayjs/locale/fr'
 import api, { normaliserPage } from '../api/client'
 import MesureChart from '../components/MesureChart'
 import type { Lot, Mesure, Page } from '../types'
-import { PAYS, PAYS_NOM, toPays } from '../types'
+import { usePays } from '../hooks/usePays'
 import { getSeuil, useSeuils } from '../config/seuils'
 const PAGE_SIZE = 30
 
@@ -19,11 +19,13 @@ const POINTS_COURBE_MAX = 500
 
 export default function Mesures() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const pays = toPays(searchParams.get('pays') || 1)
+  const { ids, nom } = usePays()
+  // Sans choix explicite, le premier pays de la liste (0 tant qu'elle n'est pas chargée).
+  const pays = Number(searchParams.get('pays')) || ids[0] || 0
   const lotFilter = searchParams.get('lot') || ''
   const page = parseInt(searchParams.get('page') || '1', 10)
 
-  useSeuils(pays)
+  useSeuils(pays || undefined)
 
   const [lots, setLots] = useState<Lot[]>([])
   const [pageMesures, setPageMesures] = useState<Page<Mesure>>({
@@ -41,6 +43,7 @@ export default function Mesures() {
   }, [pays])
 
   useEffect(() => {
+    if (!pays) return
     let vivant = true
     api.get<Lot[]>(`/countries/${pays}/batches`)
       .then(r => { if (vivant) setLots(r.data) })
@@ -70,6 +73,7 @@ export default function Mesures() {
   }, [lots, lotFilter, dateDebut, dateFin])
 
   useEffect(() => {
+    if (!pays) return
     setLoading(true)
     setError(null)
     let vivant = true
@@ -89,7 +93,7 @@ export default function Mesures() {
         // dans l'autre sens.
         setSerie([...normaliserPage<Mesure>(courbe.data, POINTS_COURBE_MAX, 0).items].reverse())
       })
-      .catch(() => { if (vivant) setError(`API ${PAYS_NOM[pays]} indisponible`) })
+      .catch(() => { if (vivant) setError(`API ${nom(pays)} indisponible`) })
       .finally(() => { if (vivant) setLoading(false) })
 
     return () => { vivant = false }
@@ -98,7 +102,7 @@ export default function Mesures() {
   const totalPages = Math.max(1, Math.ceil(pageMesures.total / PAGE_SIZE))
   const seuilTemp = getSeuil(pays, 'temperature')
   const seuilHum = getSeuil(pays, 'humidity')
-  const paysLabel = PAYS_NOM[pays]
+  const paysLabel = nom(pays)
 
   function updateParam(key: string, value: string) {
     const next = new URLSearchParams(searchParams)
@@ -133,7 +137,7 @@ export default function Mesures() {
         <div className="filter-row" style={{ flexWrap: 'wrap' }}>
           <span className="filter-label">Pays</span>
           <select value={pays} onChange={e => updateParam('pays', e.target.value)}>
-            {PAYS.map(p => <option key={p} value={p}>{PAYS_NOM[p]}</option>)}
+            {ids.map(p => <option key={p} value={p}>{nom(p)}</option>)}
           </select>
 
           <span className="filter-label" style={{ marginLeft: 12 }}>Lot</span>

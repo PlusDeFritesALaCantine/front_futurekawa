@@ -4,14 +4,15 @@ import api, { normaliserPage } from '../api/client'
 import StatutBadge from '../components/StatutBadge'
 import MesureChart from '../components/MesureChart'
 import type { Lot, Mesure, Page } from '../types'
-import { PAYS_NOM, toPays } from '../types'
+import { usePays } from '../hooks/usePays'
 import { getSeuil, useSeuils } from '../config/seuils'
 
 const POINTS_COURBE_MAX = 500
 
 export default function LotDetail() {
   const params = useParams<{ pays: string; lotId: string }>()
-  const pays = toPays(params.pays)
+  const pays = Number(params.pays)
+  const { nom } = usePays()
   const lotId = Number(params.lotId)
   const [lot, setLot] = useState<Lot | null>(null)
   const [mesures, setMesures] = useState<Mesure[]>([])
@@ -42,7 +43,7 @@ export default function LotDetail() {
         // L'API trie du plus récent au plus ancien ; les courbes se lisent à l'endroit.
         if (vivant) setMesures([...normaliserPage<Mesure>(data, POINTS_COURBE_MAX, 0).items].reverse())
       })
-      .catch(() => { if (vivant) setError(`Impossible de charger les données pour ${PAYS_NOM[pays]}.`) })
+      .catch(() => { if (vivant) setError(`Impossible de charger les données pour ${nom(pays)}.`) })
 
     return () => { vivant = false }
   }, [pays, lotId])
@@ -65,7 +66,7 @@ export default function LotDetail() {
 
   if (!lot) return <div className="loading"><span className="spinner" />Chargement…</div>
 
-  const paysLabel = PAYS_NOM[pays]
+  const paysLabel = nom(pays)
   const seuilTemp = getSeuil(pays, 'temperature')
   const seuilHum = getSeuil(pays, 'humidity')
 
