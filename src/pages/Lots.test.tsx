@@ -1,16 +1,24 @@
 import { describe, it, expect } from 'vitest'
 import type { Lot, Mesure } from '../types'
 
+function lot(id: number, country: number, farm: string, storage_date: string, status: Lot['status']): Lot {
+  return {
+    id, storage_date, status, warehouse_id: country, farm_id: id,
+    warehouse: { id: country, address: null, country_id: country },
+    farm: { id, name: farm, location: '', country_id: country },
+  }
+}
+
 const LOTS: Lot[] = [
-  { id: 'L3', country: 'brazil', farm: 'Exploit C', warehouse_id: 'ent-bresil-1', storage_date: '2025-06-01', status: 'expired' },
-  { id: 'L1', country: 'brazil', farm: 'Exploit A', warehouse_id: 'ent-bresil-1', storage_date: '2025-01-01', status: 'expired' },
-  { id: 'L2', country: 'ecuador', farm: 'Exploit B', warehouse_id: 'ent-equateur-1', storage_date: '2025-03-15', status: 'compliant' },
+  lot(3, 1, 'Exploit C', '2025-06-01', 'expired'),
+  lot(1, 1, 'Exploit A', '2025-01-01', 'expired'),
+  lot(2, 2, 'Exploit B', '2025-03-15', 'ok'),
 ]
 
 describe('Tri FIFO lots', () => {
   it('trie les lots par storage_date ASC', () => {
     const tries = [...LOTS].sort((a, b) => new Date(a.storage_date).getTime() - new Date(b.storage_date).getTime())
-    expect(tries.map(l => l.id)).toEqual(['L1', 'L2', 'L3'])
+    expect(tries.map(l => l.id)).toEqual([1, 2, 3])
   })
 
   it('le premier élément est le plus ancien', () => {
@@ -26,7 +34,7 @@ describe('Filtrage par date', () => {
   it('filtre les lots par date de stockage', () => {
     const result = LOTS.filter(l => new Date(l.storage_date).getTime() >= dateDebut)
       .filter(l => new Date(l.storage_date).getTime() <= dateFin)
-    expect(result.map(l => l.id)).toEqual(['L3', 'L2'])
+    expect(result.map(l => l.id)).toEqual([3, 2])
   })
 
   it('retourne tout si pas de filtre', () => {
@@ -37,12 +45,12 @@ describe('Filtrage par date', () => {
 
 describe('Filtrage par pays', () => {
   it('filtre les lots par pays', () => {
-    const result = LOTS.filter(l => l.country === 'brazil')
-    expect(result.map(l => l.id)).toEqual(['L3', 'L1'])
+    const result = LOTS.filter(l => l.warehouse?.country_id === 1)
+    expect(result.map(l => l.id)).toEqual([3, 1])
   })
 
   it('retourne vide si le pays ne correspond pas', () => {
-    const result = LOTS.filter(l => l.country === 'colombia')
+    const result = LOTS.filter(l => l.warehouse?.country_id === 3)
     expect(result).toHaveLength(0)
   })
 })
@@ -88,7 +96,7 @@ describe('formatDerniereMesure', () => {
   })
 
   it('formate correctement une mesure', () => {
-    const m: Mesure = { id: 'M1', warehouse_id: 'ent-1', temperature: 29.5, humidity: 55.2, timestamp: '2025-12-11T08:00:00Z' }
+    const m: Mesure = { id: 1, sensor_id: 1, batch_id: null, sensor: null, temperature: 29.5, humidity: 55.2, timestamp: '2025-12-11T08:00:00Z' }
     const result = formatDerniereMesure(m)
     expect(result).toContain('30°C')
     expect(result).toContain('55%')

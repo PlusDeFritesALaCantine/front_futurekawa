@@ -1,21 +1,20 @@
 import { useEffect, useState } from 'react'
 import api from '../api/client'
 import type { Pays, ParametresPays } from '../types'
+import { PAYS, PAYS_NOM, toPays } from '../types'
 import { appliquerParametres } from '../config/seuils'
 
-const PAYS: Pays[] = ['brazil', 'ecuador', 'colombia']
 
 /** Champs numériques éditables, avec leur libellé et leur unité. */
 const CHAMPS_NUM: { cle: keyof ParametresPays; label: string; unite: string; pas: number }[] = [
   { cle: 'ideal_temperature', label: 'Température idéale', unite: '°C', pas: 0.5 },
-  { cle: 'temperature_tolerance', label: 'Tolérance température', unite: '± °C', pas: 0.5 },
+  { cle: 'temperature_threshold', label: 'Tolérance température', unite: '± °C', pas: 0.5 },
   { cle: 'ideal_humidity', label: 'Humidité idéale', unite: '%', pas: 0.5 },
-  { cle: 'humidity_tolerance', label: 'Tolérance humidité', unite: '± %', pas: 0.5 },
-  { cle: 'shelf_life_days', label: 'Péremption', unite: 'jours', pas: 1 },
+  { cle: 'humidity_threshold', label: 'Tolérance humidité', unite: '± %', pas: 0.5 },
 ]
 
 export default function Parametres() {
-  const [pays, setPays] = useState<Pays>('brazil')
+  const [pays, setPays] = useState<Pays>(1)
   const [valeurs, setValeurs] = useState<ParametresPays | null>(null)
   const [brouillon, setBrouillon] = useState<Partial<ParametresPays>>({})
   const [loading, setLoading] = useState(true)
@@ -35,7 +34,7 @@ export default function Parametres() {
         setValeurs(r.data)
         appliquerParametres(r.data)
       })
-      .catch(() => { if (vivant) setError(`Paramètres ${pays} indisponibles.`) })
+      .catch(() => { if (vivant) setError(`Paramètres ${PAYS_NOM[pays]} indisponibles.`) })
       .finally(() => { if (vivant) setLoading(false) })
     return () => { vivant = false }
   }, [pays])
@@ -72,9 +71,9 @@ export default function Parametres() {
   }
 
   const tempIdeale = Number(valeurCourante('ideal_temperature') ?? 0)
-  const tempTol = Number(valeurCourante('temperature_tolerance') ?? 0)
+  const tempTol = Number(valeurCourante('temperature_threshold') ?? 0)
   const humIdeale = Number(valeurCourante('ideal_humidity') ?? 0)
-  const humTol = Number(valeurCourante('humidity_tolerance') ?? 0)
+  const humTol = Number(valeurCourante('humidity_threshold') ?? 0)
 
   return (
     <div>
@@ -82,16 +81,16 @@ export default function Parametres() {
         <div>
           <h1 className="page-title">Paramètres</h1>
           <p className="page-sub">
-            Seuils de conservation, péremption et destinataire des alertes, par pays
+            Seuils de conservation et destinataire des alertes, par pays
           </p>
         </div>
       </div>
 
       <div className="filter-row">
         <span className="filter-label">Pays</span>
-        <select value={pays} onChange={e => setPays(e.target.value as Pays)}>
+        <select value={pays} onChange={e => setPays(toPays(e.target.value))}>
           {PAYS.map(p => (
-            <option key={p} value={p}>{p.charAt(0).toUpperCase() + p.slice(1)}</option>
+            <option key={p} value={p}>{PAYS_NOM[p]}</option>
           ))}
         </select>
       </div>
@@ -147,12 +146,12 @@ export default function Parametres() {
                     <input
                       type="checkbox"
                       aria-label="Envoi des e-mails d’alerte"
-                      checked={Boolean(valeurCourante('alerts_enabled'))}
-                      onChange={e => modifier('alerts_enabled', e.target.checked)}
+                      checked={Boolean(valeurCourante('alerts_activated'))}
+                      onChange={e => modifier('alerts_activated', e.target.checked)}
                     />
                   </td>
                   <td className="cell-muted">
-                    {valeurCourante('alerts_enabled') ? 'actif' : 'suspendu'}
+                    {valeurCourante('alerts_activated') ? 'actif' : 'suspendu'}
                   </td>
                 </tr>
               </tbody>

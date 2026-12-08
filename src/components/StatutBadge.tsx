@@ -1,11 +1,10 @@
 import type { Statut } from '../types'
 
 const LABELS: Record<Statut, string> = {
-  compliant: 'Conforme',
+  ok: 'Conforme',
   in_alert: 'Alerte',
   expired: 'Périmé',
-  indisponible: 'Indisponible',
-  ok: 'OK',
+  unavailable: 'Indisponible',
 }
 
 interface StatutBadgeProps {

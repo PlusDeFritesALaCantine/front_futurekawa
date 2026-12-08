@@ -7,9 +7,8 @@ import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs'
 import 'dayjs/locale/fr'
 import api from '../api/client'
 import StatutBadge from '../components/StatutBadge'
-import type { Lot, Mesure, Pays } from '../types'
-
-const PAYS: Pays[] = ['brazil', 'ecuador', 'colombia']
+import type { Lot, Mesure } from '../types'
+import { PAYS, PAYS_NOM } from '../types'
 const PAGE_SIZE = 20
 
 export default function Lots() {
@@ -17,7 +16,7 @@ export default function Lots() {
   const pays = searchParams.get('pays') || ''
   const page = parseInt(searchParams.get('page') || '1', 10)
   const [lots, setLots] = useState<Lot[]>([])
-  const [dernieresMesures, setDernieresMesures] = useState<Map<string, Mesure>>(new Map())
+  const [dernieresMesures, setDernieresMesures] = useState<Map<number, Mesure>>(new Map())
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [dateDebut, setDateDebut] = useState<Dayjs | null>(null)
@@ -29,22 +28,24 @@ export default function Lots() {
     setError(null)
     setDateDebut(null)
     setDateFin(null)
-    const paysList = pays ? [pays] : PAYS
+    const paysList = pays ? [pays] : PAYS.map(String)
     Promise.all(
       paysList.map(p => Promise.all([
         api.get<Lot[]>(`/countries/${p}/batches`),
-        // Un relevé par entrepôt suffit ici : la colonne « dernière mesure »
+        // Un relevé par capteur suffit ici : la colonne « dernière mesure »
         // n'a pas besoin de l'historique complet du pays.
-        api.get<Mesure[]>(`/countries/${p}/measures/latest`),
+        api.get<Mesure[]>(`/countries/${p}/measurements/latest`),
       ]))
     )
       .then(results => {
         const allLots: Lot[] = []
-        const dernieres = new Map<string, Mesure>()
+        // Dernier relevé par entrepôt (un lot est dans un entrepôt, le capteur aussi).
+        const dernieres = new Map<number, Mesure>()
         for (const [lotsRes, mesuresRes] of results) {
           allLots.push(...lotsRes.data)
           for (const m of mesuresRes.data) {
-            const key = m.batch_id || m.warehouse_id
+            const key = m.sensor?.warehouse_id
+            if (key == null) continue
             const cur = dernieres.get(key)
             if (!cur || new Date(m.timestamp) > new Date(cur.timestamp)) {
               dernieres.set(key, m)
@@ -112,7 +113,7 @@ export default function Lots() {
           <span className="filter-label">Pays</span>
           <select value={pays} onChange={e => updateParam('pays', e.target.value)}>
             <option value="">Tous</option>
-            {PAYS.map(p => <option key={p} value={p}>{p.charAt(0).toUpperCase() + p.slice(1)}</option>)}
+            {PAYS.map(p => <option key={p} value={p}>{PAYS_NOM[p]}</option>)}
           </select>
 
           <DatePicker
@@ -196,15 +197,15 @@ export default function Lots() {
                     <tr
                       key={lot.id}
                       className={`row-${lot.status} clickable`}
-                      onClick={() => navigate(`/lots/${lot.country || 'brazil'}/${lot.id}`)}
+                      onClick={() => navigate(`/lots/${lot.warehouse?.country_id ?? 1}/${lot.id}`)}
                     >
-                      <td className="lot-id">{lot.id}</td>
-                      <td>{lot.farm}</td>
-                      <td className="cell-muted">{lot.warehouse_id}</td>
+                      <td className="lot-id">#{lot.id}</td>
+                      <td>{lot.farm?.name ?? '—'}</td>
+                      <td className="cell-muted">{lot.warehouse?.address ?? (lot.warehouse_id != null ? `#${lot.warehouse_id}` : '—')}</td>
                       <td className="mono">{new Date(lot.storage_date).toLocaleDateString('fr-FR')}</td>
                       <td className="cell-muted">{anciennete(lot.storage_date)}</td>
                       <td className="cell-mono">
-                        {formatDerniereMesure(dernieresMesures.get(lot.id) || dernieresMesures.get(lot.warehouse_id))}
+                        {formatDerniereMesure(lot.warehouse_id != null ? dernieresMesures.get(lot.warehouse_id) : undefined)}
                       </td>
                       <td><StatutBadge statut={lot.status} /></td>
                     </tr>

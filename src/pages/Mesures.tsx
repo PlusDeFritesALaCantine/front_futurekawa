@@ -7,10 +7,9 @@ import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs'
 import 'dayjs/locale/fr'
 import api, { normaliserPage } from '../api/client'
 import MesureChart from '../components/MesureChart'
-import type { Lot, Mesure, Page, Pays } from '../types'
+import type { Lot, Mesure, Page } from '../types'
+import { PAYS, PAYS_NOM, toPays } from '../types'
 import { getSeuil, useSeuils } from '../config/seuils'
-
-const PAYS: Pays[] = ['brazil', 'ecuador', 'colombia']
 const PAGE_SIZE = 30
 
 // Fenêtre maximale tracée sur les courbes. L'API plafonne de toute façon à 1000 ;
@@ -20,7 +19,7 @@ const POINTS_COURBE_MAX = 500
 
 export default function Mesures() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const pays = (searchParams.get('pays') || 'brazil') as Pays
+  const pays = toPays(searchParams.get('pays') || 1)
   const lotFilter = searchParams.get('lot') || ''
   const page = parseInt(searchParams.get('page') || '1', 10)
 
@@ -52,13 +51,13 @@ export default function Mesures() {
   // Les filtres sont désormais appliqués en SQL par l'API : le navigateur ne
   // reçoit plus que ce qu'il affiche, au lieu de tout l'historique du pays.
   const filtres = useMemo(() => {
-    const lot = lots.find(l => l.id === lotFilter)
+    const lot = lots.find(l => String(l.id) === lotFilter)
     const params: Record<string, string> = {}
 
-    if (lot) {
+    if (lot && lot.warehouse_id != null) {
       // Un lot n'a de sens que dans son entrepôt et après sa mise en stock ;
       // les relevés MQTT ne portent pas de batch_id, filtrer dessus ne montrerait rien.
-      params.warehouse_id = lot.warehouse_id
+      params.warehouse_id = String(lot.warehouse_id)
       const debutLot = dayjs(lot.storage_date)
       const debut = dateDebut && dateDebut.isAfter(debutLot) ? dateDebut : debutLot
       params.start = debut.startOf('day').toISOString()
@@ -76,10 +75,10 @@ export default function Mesures() {
     let vivant = true
 
     Promise.all([
-      api.get<Page<Mesure>>(`/countries/${pays}/measures`, {
+      api.get<Page<Mesure>>(`/countries/${pays}/measurements`, {
         params: { ...filtres, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE },
       }),
-      api.get<Page<Mesure>>(`/countries/${pays}/measures`, {
+      api.get<Page<Mesure>>(`/countries/${pays}/measurements`, {
         params: { ...filtres, limit: POINTS_COURBE_MAX, offset: 0 },
       }),
     ])
@@ -90,7 +89,7 @@ export default function Mesures() {
         // dans l'autre sens.
         setSerie([...normaliserPage<Mesure>(courbe.data, POINTS_COURBE_MAX, 0).items].reverse())
       })
-      .catch(() => { if (vivant) setError(`API ${pays} indisponible`) })
+      .catch(() => { if (vivant) setError(`API ${PAYS_NOM[pays]} indisponible`) })
       .finally(() => { if (vivant) setLoading(false) })
 
     return () => { vivant = false }
@@ -99,7 +98,7 @@ export default function Mesures() {
   const totalPages = Math.max(1, Math.ceil(pageMesures.total / PAGE_SIZE))
   const seuilTemp = getSeuil(pays, 'temperature')
   const seuilHum = getSeuil(pays, 'humidity')
-  const paysLabel = pays.charAt(0).toUpperCase() + pays.slice(1)
+  const paysLabel = PAYS_NOM[pays]
 
   function updateParam(key: string, value: string) {
     const next = new URLSearchParams(searchParams)
@@ -115,7 +114,7 @@ export default function Mesures() {
 
   function goToPage(p: number) {
     const next = new URLSearchParams(searchParams)
-    next.set('pays', pays)
+    next.set('pays', String(pays))
     if (lotFilter) next.set('lot', lotFilter)
     next.set('page', String(p))
     setSearchParams(next)
@@ -134,14 +133,14 @@ export default function Mesures() {
         <div className="filter-row" style={{ flexWrap: 'wrap' }}>
           <span className="filter-label">Pays</span>
           <select value={pays} onChange={e => updateParam('pays', e.target.value)}>
-            {PAYS.map(p => <option key={p} value={p}>{p.charAt(0).toUpperCase() + p.slice(1)}</option>)}
+            {PAYS.map(p => <option key={p} value={p}>{PAYS_NOM[p]}</option>)}
           </select>
 
           <span className="filter-label" style={{ marginLeft: 12 }}>Lot</span>
           <select value={lotFilter} onChange={e => updateParam('lot', e.target.value)}>
             <option value="">Tous les lots</option>
             {lots.map(l => (
-              <option key={l.id} value={l.id}>{l.id} — {l.farm}</option>
+              <option key={l.id} value={l.id}>#{l.id} — {l.farm?.name ?? '—'}</option>
             ))}
           </select>
 
@@ -261,8 +260,8 @@ export default function Mesures() {
                         <td className={horsSeuilH ? 'cell-alert' : ''}>
                           {m.humidity.toFixed(1)}%
                         </td>
-                        <td className="cell-mono">{m.batch_id || '—'}</td>
-                        <td className="cell-muted">{m.warehouse_id}</td>
+                        <td className="cell-mono">{m.batch_id != null ? `#${m.batch_id}` : '—'}</td>
+                        <td className="cell-muted">{m.sensor?.warehouse_id != null ? `#${m.sensor.warehouse_id}` : '—'}</td>
                       </tr>
                     )
                   })}

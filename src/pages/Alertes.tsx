@@ -2,9 +2,8 @@ import { useEffect, useState, useMemo } from 'react'
 import api from '../api/client'
 import StatutBadge from '../components/StatutBadge'
 import JournalAlertes from '../components/JournalAlertes'
-import type { AlerteLot, AlerteMesure, Pays } from '../types'
-
-const PAYS: Pays[] = ['brazil', 'ecuador', 'colombia']
+import type { AlerteLot, AlerteMesure, AlertesResponse, Pays } from '../types'
+import { PAYS, PAYS_NOM } from '../types'
 
 interface AlerteLotPays extends AlerteLot { pays: Pays }
 interface AlerteMesurePays extends AlerteMesure { pays: Pays }
@@ -21,7 +20,7 @@ export default function Alertes() {
     setError(null)
     Promise.all(
       PAYS.map(p =>
-        api.get<{ problematic_batches: AlerteLot[]; out_of_range_measures: AlerteMesure[] }>(`/countries/${p}/alerts`)
+        api.get<AlertesResponse>(`/countries/${p}/alerts`)
           .then(r => ({
             pays: p,
             data: r.data,
@@ -35,7 +34,7 @@ export default function Alertes() {
           for (const l of data.problematic_batches) {
             allLots.push({ ...l, pays: p })
           }
-          for (const m of data.out_of_range_measures) {
+          for (const m of data.out_of_range_measurements) {
             allMesures.push({ ...m, pays: p })
           }
         }
@@ -48,12 +47,12 @@ export default function Alertes() {
 
   const lotsFiltres = useMemo(() => {
     if (filtrePays === 'tous') return lots
-    return lots.filter(l => l.pays === filtrePays)
+    return lots.filter(l => String(l.pays) === filtrePays)
   }, [lots, filtrePays])
 
   const mesuresFiltrees = useMemo(() => {
     if (filtrePays === 'tous') return mesures
-    return mesures.filter(m => m.pays === filtrePays)
+    return mesures.filter(m => String(m.pays) === filtrePays)
   }, [mesures, filtrePays])
 
   const total = lotsFiltres.length + mesuresFiltrees.length
@@ -78,7 +77,7 @@ export default function Alertes() {
           onChange={e => setFiltrePays(e.target.value)}
         >
           <option value="tous">Tous</option>
-          {PAYS.map(p => <option key={p} value={p}>{p.charAt(0).toUpperCase() + p.slice(1)}</option>)}
+          {PAYS.map(p => <option key={p} value={p}>{PAYS_NOM[p]}</option>)}
         </select>
         {!loading && (
           <span className="count-pill">{total} alerte{total > 1 ? 's' : ''}</span>
@@ -101,9 +100,9 @@ export default function Alertes() {
             lotsFiltres.map(({ batch: lot, reason, pays: p }) => (
               <div key={`${p}-${lot.id}`} className="alert-card lot">
                 <div className="alert-left">
-                  <span className="alert-entrepot">{lot.id}</span>
+                  <span className="alert-entrepot">Lot #{lot.id}</span>
                   <span className="alert-meta">
-                    {lot.farm} — {p.charAt(0).toUpperCase() + p.slice(1)} — stocké le {new Date(lot.storage_date).toLocaleDateString('fr-FR')}
+                    {lot.farm?.name ?? '—'} — {PAYS_NOM[p]} — stocké le {new Date(lot.storage_date).toLocaleDateString('fr-FR')}
                   </span>
                 </div>
                 <div className="alert-right">
@@ -121,15 +120,15 @@ export default function Alertes() {
           {mesuresFiltrees.length === 0 ? (
             <div className="empty-note">Aucune mesure hors seuil.</div>
           ) : (
-            mesuresFiltrees.map(({ measure: mesure, reason, severity, pays: p }) => (
+            mesuresFiltrees.map(({ measurement: mesure, reason, severity, pays: p }) => (
               <div key={`${p}-${mesure.id}`} className="alert-card mesure">
                 <div>
                   <div className="alert-left">
-                    <span className="alert-entrepot">{mesure.warehouse_id}</span>
+                    <span className="alert-entrepot">Entrepôt {mesure.sensor?.warehouse_id ?? '?'}</span>
                     <span className="alert-badge">{severity === 'critical' ? 'CRITIQUE' : 'ALERTE'}</span>
                   </div>
                   <div className="alert-time">
-                    {p.charAt(0).toUpperCase() + p.slice(1)} —{' '}
+                    {PAYS_NOM[p]} —{' '}
                     {new Date(mesure.timestamp).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}
                     — {mesure.temperature?.toFixed(1)}°C / {mesure.humidity?.toFixed(1)}%
                   </div>
