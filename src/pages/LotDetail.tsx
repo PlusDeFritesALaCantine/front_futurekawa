@@ -83,7 +83,7 @@ export default function LotDetail() {
         </button>
       </div>
 
-      <h1 className="detail-id">Lot #{lot.id}</h1>
+      <h1 className="detail-id">Lot {lot.code}</h1>
       <p className="detail-sub">{lot.farm?.name ?? '—'} — {paysLabel}</p>
 
       <div className="info-bar">

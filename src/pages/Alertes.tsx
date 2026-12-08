@@ -102,7 +102,7 @@ export default function Alertes() {
             lotsFiltres.map(({ batch: lot, reason, pays: p }) => (
               <div key={`${p}-${lot.id}`} className="alert-card lot">
                 <div className="alert-left">
-                  <span className="alert-entrepot">Lot #{lot.id}</span>
+                  <span className="alert-entrepot">Lot {lot.code}</span>
                   <span className="alert-meta">
                     {lot.farm?.name ?? '—'} — {nom(p)} — stocké le {new Date(lot.storage_date).toLocaleDateString('fr-FR')}
                   </span>

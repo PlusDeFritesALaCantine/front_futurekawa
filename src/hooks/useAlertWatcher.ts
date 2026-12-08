@@ -45,7 +45,7 @@ export function useAlertWatcher() {
                   id: key,
                   kind: 'lot',
                   pays,
-                  title: `Lot #${lot.id} en alerte`,
+                  title: `Lot ${lot.code} en alerte`,
                   message: reason,
                 })
               }
